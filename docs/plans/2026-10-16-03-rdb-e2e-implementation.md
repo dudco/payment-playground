@@ -220,12 +220,12 @@ git commit -m "feat: 주문 RDB를 SQLite에서 MySQL·PostgreSQL로 전환하�
 - Consumes: Task 2의 환경 변수 이름.
 - Produces: Compose 서비스 `app-mysql`, `app-postgresql`(포트 8080), `mysql`(3306), `postgres`(5432), `redis`(6379). 프로필 `mysql`, `postgresql`. 환경 변수 `CART_TTL`(기본 `30m`). DB 이름·사용자·비밀번호 `payment_playground`/`payment`/`payment`, MySQL root 비밀번호 `root`.
 
-- [ ] **Step 1: 이미지 정의를 쓴다**
+- [x] **Step 1: 이미지 정의를 쓴다**
   - `build.gradle.kts`: `tasks.bootJar { archiveFileName = "app.jar" }`.
   - `Dockerfile`: `FROM eclipse-temurin:21.0.12.1_1-jre`, `build/libs/app.jar`를 `/app/app.jar`로 복사, `ENTRYPOINT ["java", "-Xms512m", "-Xmx512m", "-XX:+UseG1GC", "-jar", "/app/app.jar"]`. 이미지 안에서 빌드하지 않는다.
   - `.dockerignore`: `build/libs/app.jar`만 컨텍스트에 들어가게 한다(`*` 후 `!build/libs/app.jar`).
 
-- [ ] **Step 2: `compose.yaml`을 쓴다**
+- [x] **Step 2: `compose.yaml`을 쓴다**
 
 [E2E 명세](../specs/e2e-test.md) 2장 표의 값을 그대로 쓴다. 정할 것:
   - `x-app` 앵커: `build: .`, `cpus: 2`, `mem_limit: 1g`, 환경 변수 `REDIS_HOST: redis`, `PAYMENT_PLAYGROUND_CART_TTL: ${CART_TTL:-30m}`, `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 10`, `SPRING_DATASOURCE_USERNAME/PASSWORD: payment`.
@@ -236,11 +236,11 @@ git commit -m "feat: 주문 RDB를 SQLite에서 MySQL·PostgreSQL로 전환하�
   - `redis`(프로필 없음): `command: ["redis-server", "--save", "", "--appendonly", "no"]`, 헬스체크 `redis-cli ping`.
   - 호스트 포트(`ports`)를 열지 않는다.
 
-- [ ] **Step 3: `compose.override.yaml`을 쓴다**
+- [x] **Step 3: `compose.override.yaml`을 쓴다**
 
 `ports`만 연다: `app-mysql`·`app-postgresql` `8080:8080`, `mysql` `3306:3306`, `postgres` `5432:5432`, `redis` `6379:6379`.
 
-- [ ] **Step 4: README를 고친다**
+- [x] **Step 4: README를 고친다**
 
 기술 스택의 SQLite 두 줄을 "MySQL 8.4 / PostgreSQL 18: 주문·결제 데이터(둘 다 지원, [ADR-0008](docs/adr/0008-mysql-and-postgresql-instead-of-sqlite.md))", "Flyway: DB별 마이그레이션(`src/main/resources/db/migration/{mysql,postgresql}`)"으로 바꾼다. 실행 절에 다음을 적는다: `./gradlew test`(DB·Redis 불필요), 로컬 개발 `docker compose --profile mysql up -d mysql redis` 후 `./gradlew bootRun`, 앱까지 컨테이너로 `./gradlew bootJar && docker compose --profile postgresql up -d --build`.
 
@@ -259,7 +259,7 @@ done
 ```
 Expected: 두 프로필 모두 앱이 healthy로 뜨고(=Flyway·스키마 검증 통과) 주문 요청이 `201`. 실패하면 `docker compose --profile $p logs app-$p`를 첨부한다.
 
-- [ ] **Step 6: 커밋한다**
+- [x] **Step 6: 커밋한다**
 
 ```bash
 git add Dockerfile .dockerignore compose.yaml compose.override.yaml build.gradle.kts README.md
