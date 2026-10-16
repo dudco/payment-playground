@@ -152,11 +152,11 @@ git commit -m "refactor: 주문 ID를 UUID로, 시각을 마이크로초로 바�
 - Consumes: Task 1의 엔티티 매핑(`UUID`, `Instant`, `status` VARCHAR).
 - Produces: 환경 변수 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `PAYMENT_PLAYGROUND_CART_TTL`(Spring 완화 바인딩으로 `payment-playground.cart.ttl`), `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE`. 마이그레이션 폴더 `db/migration/mysql`, `db/migration/postgresql`.
 
-- [ ] **Step 1: 의존성을 바꾼다**
+- [x] **Step 1: 의존성을 바꾼다**
 
 제거: `org.hibernate.orm:hibernate-community-dialects`, `org.xerial:sqlite-jdbc`. 추가: `implementation("org.flywaydb:flyway-mysql")`, `implementation("org.flywaydb:flyway-database-postgresql")`, `runtimeOnly("com.mysql:mysql-connector-j")`, `runtimeOnly("org.postgresql:postgresql")`. `tasks.withType<Test>`의 `test-db` `doFirst` 블록과 주석을 지운다(`useJUnitPlatform()`은 남긴다).
 
-- [ ] **Step 2: 앱 설정을 바꾼다** (`src/main/resources/application.properties`)
+- [x] **Step 2: 앱 설정을 바꾼다** (`src/main/resources/application.properties`)
 
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/payment_playground?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
@@ -171,7 +171,7 @@ spring.flyway.locations=classpath:db/migration/{vendor}
 
 테스트 설정(`src/test/resources/application.properties`)은 datasource·JPA·Flyway 줄과 SQLite 주석을 지우고 앱 이름, Redis, 장바구니 TTL만 남긴다.
 
-- [ ] **Step 3: 마이그레이션을 쓴다**
+- [x] **Step 3: 마이그레이션을 쓴다**
 
 공통 의미는 [주문 스펙](../specs/order-api.md) 3장 표 그대로다(`CHECK`·`UNIQUE`·FK 포함). `UNIQUE (order_id, product_id)`가 `order_id`로 시작하므로 별도 인덱스는 두지 않는다.
 
@@ -187,20 +187,20 @@ spring.flyway.locations=classpath:db/migration/{vendor}
 
 MySQL 테이블은 `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci`로 끝낸다. MySQL 파일은 두 `CREATE TABLE`만 담는다(DDL 비트랜잭션, ADR-0008). 기존 `db/migration/V1__create_orders.sql`은 `git rm`한다.
 
-- [ ] **Step 4: SQLite 흔적을 지운다**
+- [x] **Step 4: SQLite 흔적을 지운다**
 
 `data/` 디렉터리를 지우고 `.gitignore`의 `# Local SQLite database` 블록을 지운다. `dump.rdb`를 `.gitignore`에 추가한다(로컬 Redis 덤프).
 
-- [ ] **Step 5: 주문 스펙 7장에 알려진 한계를 추가한다** (Review Focus 5)
+- [x] **Step 5: 주문 스펙 7장에 알려진 한계를 추가한다** (Review Focus 5)
 
 > - **긴 고객 ID.** MySQL에서는 255자를 넘는 고객 ID나 멱등키로 주문하면 열 길이 초과로 `500`이 된다. PostgreSQL은 길이 제한이 없다. 헤더 길이 검증은 이후 단계에서 정한다.
 
-- [ ] **Step 6: 빌드와 단위 테스트를 확인한다**
+- [x] **Step 6: 빌드와 단위 테스트를 확인한다**
 
 Run: `./gradlew test bootJar && grep -rni "sqlite" src build.gradle.kts`
 Expected: BUILD SUCCESSFUL, `grep` 출력 없음. (실제 두 DB에서의 마이그레이션·스키마 검증은 Task 3 Step 5에서 확인한다.)
 
-- [ ] **Step 7: 커밋한다**
+- [x] **Step 7: 커밋한다**
 
 ```bash
 git add -A build.gradle.kts src .gitignore data docs/specs/order-api.md
