@@ -60,7 +60,7 @@
 
 삭제하는 테스트가 확인하던 것 중 실제 DB가 필요한 것(저장 후 재조회, 라인 정렬, DB 제약, Flyway 적용, 컨텍스트 기동)은 Task 5의 E2·E4와 E2E 부팅이 대신한다.
 
-- [ ] **Step 1: `OrderTest`에 시각 절삭 테스트를 추가한다**
+- [x] **Step 1: `OrderTest`에 시각 절삭 테스트를 추가한다**
 
 ```kotlin
 @Test
@@ -73,61 +73,61 @@ fun `생성 시각과 변경 시각은 마이크로초로 자른다`() {
 }
 ```
 
-- [ ] **Step 2: 실패를 확인한다**
+- [x] **Step 2: 실패를 확인한다**
 
 Run: `./gradlew test --tests 'io.github.dudco.paymentplayground.order.domain.OrderTest'`
 Expected: 새 테스트 FAIL(`...123456789Z`가 그대로 나옴)
 
-- [ ] **Step 3: 엔티티를 바꾼다**
+- [x] **Step 3: 엔티티를 바꾼다**
   - `Order.id`, `OrderLine.id`: `UUID?`, `@GeneratedValue(strategy = GenerationType.UUID)` 유지.
   - 모든 `columnDefinition`과 `@Convert(InstantTextConverter)`를 지운다. `@JoinColumn`은 `name`, `nullable`, `updatable`만 남긴다.
   - `status`에 `@JdbcTypeCode(SqlTypes.VARCHAR)`를 추가한다(Review Focus 1).
   - `createdAt`·`updatedAt` 초기값은 `now.truncatedTo(ChronoUnit.MICROS)`.
   - `InstantTextConverter.kt`와 그 테스트를 지운다.
 
-- [ ] **Step 4: Step 1 테스트가 통과하는지 확인한다**
+- [x] **Step 4: Step 1 테스트가 통과하는지 확인한다**
 
 Run: `./gradlew test --tests 'io.github.dudco.paymentplayground.order.domain.OrderTest'`
 Expected: PASS
 
-- [ ] **Step 5: 테스트 대역을 만든다**
+- [x] **Step 5: 테스트 대역을 만든다**
   - `NoOpTransactionManager`: `getTransaction`은 `SimpleTransactionStatus()`를 돌려주고 `commit`·`rollback`은 아무것도 하지 않는다.
   - `InMemoryOrderRepository : OrderRepository by Mockito.mock(OrderRepository::class.java)`로 쓰지 않는 메서드는 목에 맡기고 `save`, `findById(UUID)`, `findByIdempotencyKey`만 메모리 리스트로 구현한다. `save`는 ID가 없으면 `ReflectionTestUtils.setField(order, "id", UUID.randomUUID())`로 채운다. `@Component`를 붙이지 않는다.
   - `OrderTestFixtures.kt`: `OrderTestConfiguration`을 지우고 `ORDER_TEST_NOW`, `saveDefaultCart`는 남긴다.
 
-- [ ] **Step 6: `OrderServiceTest`를 단위 테스트로 바꾼다**
+- [x] **Step 6: `OrderServiceTest`를 단위 테스트로 바꾼다**
 
 `@SpringBootTest`와 `DatabaseCleaner`를 지우고 `@BeforeEach`에서 직접 조립한다:
 `OrderService(orders, carts, CartService(carts, catalog, SequentialIdempotencyKeyGenerator(), clock), catalog, TransactionTemplate(NoOpTransactionManager()), clock)`.
 기존 테스트 이름과 단언은 유지하고 `orderRepository.count()`만 `orders.saved.size`로 바꾼다. 마지막 테스트(`없는 주문, 다른 고객의 주문, UUID가 아닌 ID는 ORDER_NOT_FOUND다`)는 그대로 두면 `"not-a-uuid"`에서 실패한다.
 
-- [ ] **Step 7: 실패를 확인한다**
+- [x] **Step 7: 실패를 확인한다**
 
 Run: `./gradlew test --tests 'io.github.dudco.paymentplayground.order.service.OrderServiceTest'`
 Expected: 컴파일 오류(`OrderRepository` ID 타입) 또는 `UUID가 아닌 ID` 테스트 FAIL(`IllegalArgumentException`)
 
-- [ ] **Step 8: 저장소와 서비스를 바꾼다**
+- [x] **Step 8: 저장소와 서비스를 바꾼다**
   - `OrderRepository : JpaRepository<Order, UUID>`.
   - `OrderService.get`: `orderId`를 `UUID`로 파싱하고, 실패하면 `orderNotFound()`를 던진다. 나머지 동작은 그대로다.
   - `toResult()`의 `orderId = checkNotNull(id).toString()`. `place`의 `!!`는 `checkNotNull`로 바꿔 경고를 없앤다.
 
-- [ ] **Step 9: `OrderControllerTest`를 `@WebMvcTest`로 바꾼다**
+- [x] **Step 9: `OrderControllerTest`를 `@WebMvcTest`로 바꾼다**
 
 `@WebMvcTest(controllers = [OrderController::class])`, `@Import(CustomerWebConfig::class, HeaderCurrentCustomerResolver::class)`, `@MockitoBean lateinit var orderService: OrderService`. 각 테스트는 서비스가 돌려줄 `PlaceOrderResult`/`OrderResult`를 스텁하거나(`cartNotFound()`, `idempotencyKeyMismatch()`, `orderNotFound()`를 던지게 하거나) 한다. 기존 HTTP 단언(상태 코드, JSON 경로와 값, `Location`, 오류 코드, 409 메시지에 키가 없음)은 유지한다. 추가·변경 단언:
   - `멱등키 앞뒤 공백은 제거한다`: `verify(orderService).place("customer-001", "key-1")`.
   - `헤더가 없거나 비면 400 VALIDATION_ERROR다`: `verifyNoInteractions(orderService)`.
   - 스텁의 `orderId`는 고정 UUID 문자열 `"0b8f6a3e-5d2c-4a7b-9e1f-2c3d4e5f6a7b"`, `createdAt`은 `ORDER_TEST_NOW`.
 
-- [ ] **Step 10: DB를 쓰는 테스트와 설정을 지운다**
+- [x] **Step 10: DB를 쓰는 테스트와 설정을 지운다**
 
 `OrderPersistenceTest`, `PaymentPlaygroundApplicationTests`, `DatabaseCleaner`를 `git rm`한다. 아직 SQLite 설정(`src/test/resources/application.properties`, Gradle의 `test-db`)은 Task 2에서 정리한다.
 
-- [ ] **Step 11: 전체 단위 테스트를 돌린다**
+- [x] **Step 11: 전체 단위 테스트를 돌린다**
 
 Run: `./gradlew test`
 Expected: BUILD SUCCESSFUL. `grep -rl SpringBootTest src/test`가 아무것도 출력하지 않는다.
 
-- [ ] **Step 12: 커밋한다**
+- [x] **Step 12: 커밋한다**
 
 ```bash
 git add -A src
