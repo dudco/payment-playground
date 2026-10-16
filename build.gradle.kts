@@ -28,8 +28,10 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 	implementation("tools.jackson.module:jackson-module-kotlin")
-	implementation("org.hibernate.orm:hibernate-community-dialects")
-	runtimeOnly("org.xerial:sqlite-jdbc")
+	implementation("org.flywaydb:flyway-mysql")
+	implementation("org.flywaydb:flyway-database-postgresql")
+	runtimeOnly("com.mysql:mysql-connector-j")
+	runtimeOnly("org.postgresql:postgresql")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-data-redis-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-flyway-test")
@@ -53,13 +55,4 @@ allOpen {
 
 tasks.withType<Test> {
 	useJUnitPlatform()
-
-	// 테스트 DB 파일은 실행할 때마다 새로 만든다. 그래야 매번 모든 마이그레이션이 빈 DB에서 처음부터 실행된다.
-	val testDbDir = layout.buildDirectory.dir("test-db")
-	doFirst {
-		testDbDir.get().asFile.apply {
-			deleteRecursively()
-			mkdirs()
-		}
-	}
 }
