@@ -25,6 +25,13 @@
 ./gradlew test    # 단위 테스트. DB·Redis·Docker가 필요 없다.
 ```
 
+E2E 테스트는 컨테이너로 띄운 앱·DB·Redis에 실제 요청을 보낸다. Docker가 실행 중이어야 하고, MySQL·PostgreSQL 두 스택을 차례로 돌려 각각 수 분이 걸린다([E2E 테스트 명세](docs/specs/e2e-test.md)).
+
+```bash
+./gradlew e2eTest          # 두 DB 스택
+./gradlew e2eTestMysql     # 한 DB만 (또는 e2eTestPostgresql)
+```
+
 로컬 개발은 Docker Compose로 DB와 Redis를 띄운 뒤 `bootRun`한다. 기본 접속 DB는 MySQL이다.
 
 ```bash
