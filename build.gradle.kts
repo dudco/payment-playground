@@ -89,13 +89,18 @@ fun registerE2eTest(name: String, db: String) = tasks.register<Test>(name) {
 	classpath = e2eTest.runtimeClasspath
 	dependsOn(tasks.bootJar)
 	shouldRunAfter(tasks.test)
+	// 결과가 Docker 안의 앱·DB 상태에 달려 있으므로 매번 실행한다. 지난 결과(실패 포함)를 재사용하면 거짓 성공이 된다.
+	doNotTrackState("E2E 결과는 Docker로 띄운 스택에 달려 있다")
+	inputs.files(tasks.bootJar)
+	inputs.files("compose.yaml", "Dockerfile", ".dockerignore")
 	systemProperty("e2e.db", db)
 	systemProperty("e2e.projectDir", rootDir.absolutePath)
 	systemProperty(
 		"junit.jupiter.displayname.generator.default",
 		"io.github.dudco.paymentplayground.e2e.E2eDisplayNameGenerator",
 	)
-	ignoreFailures = true
+	// 단독 실행이면 실패 시 바로 빌드를 실패시킨다. e2eTest로 두 DB를 함께 돌릴 때만 실패를 모아 끝에서 판정한다.
+	gradle.taskGraph.whenReady { ignoreFailures = hasTask(":e2eTest") }
 	addTestListener(object : TestListener {
 		override fun beforeSuite(suite: TestDescriptor) = Unit
 		override fun beforeTest(testDescriptor: TestDescriptor) = Unit

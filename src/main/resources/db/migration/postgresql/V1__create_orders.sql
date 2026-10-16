@@ -17,6 +17,7 @@ CREATE TABLE order_lines (
 	product_name text    NOT NULL,
 	unit_price   bigint  NOT NULL CHECK (unit_price >= 0),
 	quantity     integer NOT NULL CHECK (quantity BETWEEN 1 AND 99),
-	line_amount  bigint  NOT NULL CHECK (line_amount = unit_price * quantity),
+	line_amount  bigint  NOT NULL,
+	CONSTRAINT chk_order_lines_line_amount CHECK (line_amount = unit_price * quantity),
 	UNIQUE (order_id, product_id)
 );

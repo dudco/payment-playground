@@ -20,7 +20,9 @@ CREATE TABLE order_lines (
 	product_name VARCHAR(255) NOT NULL,
 	unit_price   BIGINT       NOT NULL CHECK (unit_price >= 0),
 	quantity     INT          NOT NULL CHECK (quantity BETWEEN 1 AND 99),
-	line_amount  BIGINT       NOT NULL CHECK (line_amount = unit_price * quantity),
+	line_amount  BIGINT       NOT NULL,
+	-- 다른 열을 참조하는 CHECK는 MySQL에서 열 제약으로 둘 수 없어(ER 3813) 테이블 제약으로 둔다.
+	CONSTRAINT chk_order_lines_line_amount CHECK (line_amount = unit_price * quantity),
 	UNIQUE (order_id, product_id),
 	FOREIGN KEY (order_id) REFERENCES orders (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;

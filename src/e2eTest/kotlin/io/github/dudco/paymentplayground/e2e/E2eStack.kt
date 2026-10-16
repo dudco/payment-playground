@@ -40,7 +40,15 @@ object E2eStack {
 		.withExposedService(redisInstance, REDIS_PORT)
 
 	init {
-		compose.start()
+		try {
+			compose.start()
+		} catch (e: Exception) {
+			// 마이그레이션·스키마 검증 실패처럼 앱이 뜨지 못한 경우가 가장 흔한 첫 실패다.
+			// 이때는 이후 테스트가 모두 초기화 오류로 끝나 로그를 읽을 수 없으므로 여기서 남긴다.
+			System.err.println("===== E2E 스택 기동 실패(${db.profile}), 앱 컨테이너 로그 =====\n${appLogsOrNote()}\n===== 로그 끝 =====")
+			runCatching { compose.stop() }
+			throw e
+		}
 		Runtime.getRuntime().addShutdownHook(Thread { compose.stop() })
 	}
 
@@ -61,8 +69,12 @@ object E2eStack {
 	fun <T> jdbc(block: (Connection) -> T): T = DriverManager.getConnection(jdbcUrl, "payment", "payment").use(block)
 
 	/** 앱 컨테이너의 로그. 테스트가 실패했을 때 원인을 남기려고 쓴다. */
-	fun appLogs(): String =
-		compose.getContainerByServiceName(appInstance).map { it.logs }.orElse("(앱 컨테이너를 찾지 못했습니다)")
+	fun appLogs(): String = appLogsOrNote()
+
+	private fun appLogsOrNote(): String =
+		runCatching { compose.getContainerByServiceName(appInstance).map { it.logs }.orElse(null) }
+			.getOrElse { "(앱 로그를 읽지 못했습니다: $it)" }
+			?: "(앱 컨테이너를 찾지 못했습니다)"
 
 	private fun composeFile(): File {
 		val projectDir = System.getProperty("e2e.projectDir") ?: error("시스템 속성 e2e.projectDir가 없습니다.")
