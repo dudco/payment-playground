@@ -2,45 +2,40 @@ package io.github.dudco.paymentplayground.order.service
 
 import io.github.dudco.paymentplayground.cart.domain.Cart
 import io.github.dudco.paymentplayground.cart.repository.InMemoryCartRepository
+import io.github.dudco.paymentplayground.cart.service.CartService
 import io.github.dudco.paymentplayground.order.ORDER_TEST_NOW
-import io.github.dudco.paymentplayground.order.OrderTestConfiguration
 import io.github.dudco.paymentplayground.order.domain.OrderStatus
-import io.github.dudco.paymentplayground.order.repository.OrderRepository
+import io.github.dudco.paymentplayground.order.repository.InMemoryOrderRepository
 import io.github.dudco.paymentplayground.order.saveDefaultCart
 import io.github.dudco.paymentplayground.product.domain.Product
 import io.github.dudco.paymentplayground.product.repository.MutableProductRepository
 import io.github.dudco.paymentplayground.support.ConflictException
-import io.github.dudco.paymentplayground.support.DatabaseCleaner
 import io.github.dudco.paymentplayground.support.MutableClock
+import io.github.dudco.paymentplayground.support.NoOpTransactionManager
 import io.github.dudco.paymentplayground.support.NotFoundException
-import org.junit.jupiter.api.BeforeEach
+import io.github.dudco.paymentplayground.support.SequentialIdempotencyKeyGenerator
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-@SpringBootTest
-@Import(OrderTestConfiguration::class)
-class OrderServiceTest(
-	@Autowired private val service: OrderService,
-	@Autowired private val orderRepository: OrderRepository,
-	@Autowired private val carts: InMemoryCartRepository,
-	@Autowired private val catalog: MutableProductRepository,
-	@Autowired private val clock: MutableClock,
-	@Autowired private val databaseCleaner: DatabaseCleaner,
-) {
-	@BeforeEach
-	fun setUp() {
-		databaseCleaner.clean()
-		carts.clear()
-		catalog.reset()
-		clock.now = ORDER_TEST_NOW
-	}
+/** 주문 서비스 단위 테스트. DB 없이 주문 저장소·장바구니 저장소·카탈로그를 메모리 대역으로 바꿔 조립한다. */
+class OrderServiceTest {
+	private val clock = MutableClock(ORDER_TEST_NOW)
+	private val orders = InMemoryOrderRepository()
+	private val carts = InMemoryCartRepository(clock)
+	private val catalog = MutableProductRepository()
+	private val service = OrderService(
+		orders,
+		carts,
+		CartService(carts, catalog, SequentialIdempotencyKeyGenerator(), clock),
+		catalog,
+		TransactionTemplate(NoOpTransactionManager()),
+		clock,
+	)
 
 	@Test
 	fun `장바구니로 주문을 만들고 커밋 후 장바구니를 지운다`() {
@@ -63,7 +58,7 @@ class OrderServiceTest(
 			assertEquals(15000L, totalAmount)
 			assertEquals(ORDER_TEST_NOW, createdAt)
 		}
-		assertEquals(1, orderRepository.count())
+		assertEquals(1, orders.saved.size)
 		assertFalse(carts.contains("customer-001"))
 	}
 
@@ -77,7 +72,7 @@ class OrderServiceTest(
 
 		assertFalse(second.created)
 		assertEquals(first.order, second.order)
-		assertEquals(1, orderRepository.count())
+		assertEquals(1, orders.saved.size)
 	}
 
 	@Test
@@ -111,7 +106,7 @@ class OrderServiceTest(
 		val e = assertFailsWith<NotFoundException> { service.place("customer-001", "key-1") }
 
 		assertEquals("CART_NOT_FOUND", e.code)
-		assertEquals(0, orderRepository.count())
+		assertEquals(0, orders.saved.size)
 	}
 
 	@Test
@@ -121,7 +116,7 @@ class OrderServiceTest(
 		val e = assertFailsWith<ConflictException> { service.place("customer-001", "key-2") }
 
 		assertEquals("IDEMPOTENCY_KEY_MISMATCH", e.code)
-		assertEquals(0, orderRepository.count())
+		assertEquals(0, orders.saved.size)
 		assertTrue(carts.contains("customer-001"))
 	}
 
@@ -134,7 +129,7 @@ class OrderServiceTest(
 		val e = assertFailsWith<ConflictException> { service.place("customer-002", "key-1") }
 
 		assertEquals("IDEMPOTENCY_KEY_MISMATCH", e.code)
-		assertEquals(1, orderRepository.count())
+		assertEquals(1, orders.saved.size)
 		assertTrue(carts.contains("customer-002"))
 	}
 
@@ -157,7 +152,7 @@ class OrderServiceTest(
 		val e = assertFailsWith<NotFoundException> { service.place("customer-001", "key-1") }
 
 		assertEquals("CART_NOT_FOUND", e.code)
-		assertEquals(0, orderRepository.count())
+		assertEquals(0, orders.saved.size)
 	}
 
 	@Test
@@ -167,7 +162,7 @@ class OrderServiceTest(
 
 		assertFailsWith<IllegalArgumentException> { service.place("customer-001", "key-1") }
 
-		assertEquals(0, orderRepository.count())
+		assertEquals(0, orders.saved.size)
 		assertTrue(carts.contains("customer-001"))
 	}
 
@@ -179,7 +174,7 @@ class OrderServiceTest(
 		val placement = service.place("customer-001", "key-1")
 
 		assertTrue(placement.created)
-		assertEquals(1, orderRepository.count())
+		assertEquals(1, orders.saved.size)
 	}
 
 	@Test
@@ -192,7 +187,7 @@ class OrderServiceTest(
 
 		assertFalse(second.created)
 		assertEquals(first.order, second.order)
-		assertEquals(1, orderRepository.count())
+		assertEquals(1, orders.saved.size)
 	}
 
 	@Test
@@ -206,7 +201,7 @@ class OrderServiceTest(
 
 		assertFalse(second.created)
 		assertEquals(first.order, second.order)
-		assertEquals(1, orderRepository.count())
+		assertEquals(1, orders.saved.size)
 	}
 
 	@Test

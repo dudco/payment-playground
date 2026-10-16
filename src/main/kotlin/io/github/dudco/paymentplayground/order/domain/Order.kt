@@ -1,9 +1,7 @@
 package io.github.dudco.paymentplayground.order.domain
 
-import io.github.dudco.paymentplayground.support.InstantTextConverter
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
-import jakarta.persistence.Convert
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -14,7 +12,11 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.OneToMany
 import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import java.time.Instant
+import java.time.temporal.ChronoUnit
+import java.util.UUID
 
 /** 주문 상태. `PAID`는 결제 스펙에서 추가한다. */
 enum class OrderStatus { CREATED }
@@ -30,27 +32,27 @@ class OrderLine(
 ) {
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
-	@Column(name = "id", columnDefinition = "TEXT")
-	var id: String? = null
+	@Column(name = "id")
+	var id: UUID? = null
 		protected set
 
-	@Column(name = "product_id", nullable = false, columnDefinition = "TEXT")
+	@Column(name = "product_id", nullable = false)
 	var productId: String = productId
 		protected set
 
-	@Column(name = "product_name", nullable = false, columnDefinition = "TEXT")
+	@Column(name = "product_name", nullable = false)
 	var productName: String = productName
 		protected set
 
-	@Column(name = "unit_price", nullable = false, columnDefinition = "INTEGER")
+	@Column(name = "unit_price", nullable = false)
 	var unitPrice: Long = unitPrice
 		protected set
 
-	@Column(name = "quantity", nullable = false, columnDefinition = "INTEGER")
+	@Column(name = "quantity", nullable = false)
 	var quantity: Int = quantity
 		protected set
 
-	@Column(name = "line_amount", nullable = false, columnDefinition = "INTEGER")
+	@Column(name = "line_amount", nullable = false)
 	var lineAmount: Long = unitPrice * quantity
 		protected set
 
@@ -69,7 +71,10 @@ class OrderLine(
 	}
 }
 
-/** 주문. 생성 후 바뀌면 안 되는 값은 `protected set`으로 막고, 라인은 상품 ID 오름차순으로 담는다. */
+/**
+ * 주문. 시각은 두 DB의 정밀도(마이크로초)에 맞춰 잘라 둔다. 그래야 저장 전 응답과 다시 읽은 값이 같다.
+ * 생성 후 바뀌면 안 되는 값은 `protected set`으로 막고, 라인은 상품 ID 오름차순으로 담는다.
+ */
 @Entity(name = "CustomerOrder")
 @Table(name = "orders")
 class Order(
@@ -80,41 +85,41 @@ class Order(
 ) {
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
-	@Column(name = "id", columnDefinition = "TEXT")
-	var id: String? = null
+	@Column(name = "id")
+	var id: UUID? = null
 		protected set
 
-	@Column(name = "idempotency_key", nullable = false, unique = true, columnDefinition = "TEXT")
+	@Column(name = "idempotency_key", nullable = false, unique = true)
 	var idempotencyKey: String = idempotencyKey
 		protected set
 
-	@Column(name = "customer_id", nullable = false, columnDefinition = "TEXT")
+	@Column(name = "customer_id", nullable = false)
 	var customerId: String = customerId
 		protected set
 
 	@Enumerated(EnumType.STRING)
-	@Column(name = "status", nullable = false, columnDefinition = "TEXT")
+	// MySQL에서 Hibernate는 STRING enum을 enum(...) 열로 기대한다. 마이그레이션의 varchar와 맞추려고 문자열 타입으로 고정한다.
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Column(name = "status", nullable = false)
 	var status: OrderStatus = OrderStatus.CREATED
 		protected set
 
 	@OneToMany(cascade = [CascadeType.ALL])
-	@JoinColumn(name = "order_id", nullable = false, updatable = false, columnDefinition = "TEXT")
+	@JoinColumn(name = "order_id", nullable = false, updatable = false)
 	@OrderBy("productId ASC")
 	var lines: List<OrderLine> = lines.sortedBy { it.productId }
 		protected set
 
-	@Column(name = "total_amount", nullable = false, columnDefinition = "INTEGER")
+	@Column(name = "total_amount", nullable = false)
 	var totalAmount: Long = lines.sumOf { it.lineAmount }
 		protected set
 
-	@Convert(converter = InstantTextConverter::class)
-	@Column(name = "created_at", nullable = false, updatable = false, columnDefinition = "TEXT")
-	var createdAt: Instant = now
+	@Column(name = "created_at", nullable = false, updatable = false)
+	var createdAt: Instant = now.truncatedTo(ChronoUnit.MICROS)
 		protected set
 
-	@Convert(converter = InstantTextConverter::class)
-	@Column(name = "updated_at", nullable = false, columnDefinition = "TEXT")
-	var updatedAt: Instant = now
+	@Column(name = "updated_at", nullable = false)
+	var updatedAt: Instant = createdAt
 		protected set
 
 	init {

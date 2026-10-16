@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.time.Instant
+import java.util.UUID
 
 data class OrderLineResult(
 	val productId: String,
@@ -39,7 +40,7 @@ data class OrderResult(
 data class PlaceOrderResult(val order: OrderResult, val created: Boolean)
 
 private fun Order.toResult() = OrderResult(
-	orderId = checkNotNull(id),
+	orderId = checkNotNull(id).toString(),
 	customerId = customerId,
 	idempotencyKey = idempotencyKey,
 	status = status,
@@ -84,7 +85,7 @@ class OrderService(
 
 		val result = transactionTemplate.execute {
 			orderRepository.save(Order(idempotencyKey, customerId, lines, clock.instant())).toResult()
-		}!!
+		}.let(::checkNotNull)
 
 		deleteCartQuietly(customerId, result.orderId)
 		return PlaceOrderResult(result, true)
@@ -92,7 +93,9 @@ class OrderService(
 
 	@Transactional(readOnly = true)
 	fun get(customerId: String, orderId: String): OrderResult {
-		val order = orderRepository.findById(orderId).orElse(null)
+		// UUID가 아닌 ID는 있을 수 없는 주문이므로 없는 주문과 같이 다룬다.
+		val id = runCatching { UUID.fromString(orderId) }.getOrNull() ?: throw orderNotFound()
+		val order = orderRepository.findById(id).orElse(null)
 		if (order == null || order.customerId != customerId) throw orderNotFound()
 		return order.toResult()
 	}

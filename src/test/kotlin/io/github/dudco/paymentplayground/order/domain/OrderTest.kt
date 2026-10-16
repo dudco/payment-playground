@@ -47,4 +47,15 @@ class OrderTest {
 		assertFailsWith<IllegalArgumentException> { Order(" ", "customer-001", listOf(line()), now) }
 		assertFailsWith<IllegalArgumentException> { Order("key-1", "", listOf(line()), now) }
 	}
+
+	@Test
+	fun `생성 시각과 변경 시각은 마이크로초로 자른다`() {
+		val order = Order(
+			"key-1", "customer-001", listOf(OrderLine("americano", "아메리카노", 4500, 1)),
+			Instant.parse("2026-10-14T03:10:00.123456789Z"),
+		)
+
+		assertEquals(Instant.parse("2026-10-14T03:10:00.123456Z"), order.createdAt)
+		assertEquals(order.createdAt, order.updatedAt)
+	}
 }
