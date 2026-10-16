@@ -30,7 +30,7 @@ E2E는 "실제 구성요소를 이어 붙였을 때 흐름이 맞는가"만 본�
 
 ## 3. Gradle 구성
 
-- 소스셋 `src/e2eTest/kotlin`. 테스트 의존성(JUnit, Jackson, JDBC 드라이버, Lettuce)은 기존 테스트 클래스패스를 이어받고, `org.testcontainers:testcontainers`만 추가한다.
+- 소스셋 `src/e2eTest/kotlin`, 패키지 `io.github.dudco.paymentplayground.e2e`. E2E 테스트는 특정 클래스가 아니라 HTTP·Redis·DB만 상대하므로 [코드 컨벤션](../conventions.md) 5장의 "대상 클래스와 같은 패키지" 대신 이 패키지 하나에 둔다. 앱의 `src/main` 타입을 import하지 않는다. 테스트 의존성(JUnit, Jackson, JDBC 드라이버, Lettuce)은 기존 테스트 클래스패스를 이어받고, `org.testcontainers:testcontainers`만 추가한다.
 - 태스크 `e2eTest`: `bootJar`에 의존하고 JUnit 플랫폼으로 실행한다. `check`·`build`·`test`에는 연결하지 않는다.
 - 실행: `./gradlew e2eTest`. Docker가 실행 중이어야 한다.
 
