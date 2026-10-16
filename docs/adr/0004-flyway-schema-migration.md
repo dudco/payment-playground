@@ -1,6 +1,6 @@
 # ADR-0004: Flyway로 RDB 스키마 관리
 
-- 상태: 일부 대체됨 ([ADR-0008](0008-postgresql-instead-of-sqlite.md): SQLite 전제, PostgreSQL 전환 시 `V1` 기준선 재설정 예외)
+- 상태: 일부 대체됨 ([ADR-0008](0008-mysql-and-postgresql-instead-of-sqlite.md): SQLite 전제, MySQL·PostgreSQL 전환 시 `V1` 기준선 재설정 예외와 DB별 마이그레이션 폴더)
 - 일자: 2026-10-09
 
 ## 맥락

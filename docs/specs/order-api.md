@@ -1,6 +1,6 @@
 # 주문 API 명세
 
-> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤, 3장 저장 모델을 [ADR-0008](../adr/0008-postgresql-instead-of-sqlite.md)에 맞춰 갱신·초안)
+> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤, 3장 저장 모델과 8장 테스트 DB를 [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)·[ADR-0009](../adr/0009-test-environments.md)에 맞춰 갱신·초안)
 
 > [PRD](../prd.md), [데이터 모델](../data-model.md), [장바구니 API 명세](cart-api.md), [ADR-0003](../adr/0003-cart-in-redis-with-ttl.md), [ADR-0004](../adr/0004-flyway-schema-migration.md), [ADR-0007](../adr/0007-checkout-idempotency-key.md)을 바탕으로 한 두 번째 기능 명세다. 트래픽이 거의 없는 환경을 전제로 하며, 동시성 제어는 넣지 않는다([PRD 8. 알려진 한계](../prd.md#8-알려진-한계)).
 
@@ -44,7 +44,7 @@ io.github.dudco.paymentplayground.order
 
 ## 3. 저장 모델
 
-스키마는 Flyway 마이그레이션 `V1__create_orders.sql`로 만든다([ADR-0004](../adr/0004-flyway-schema-migration.md)). DB는 PostgreSQL이며 타입은 [ADR-0008](../adr/0008-postgresql-instead-of-sqlite.md)을 따른다: ID `uuid`, 시각 `timestamptz`(마이크로초), 금액 `bigint`, 수량 `integer`, 문자열 `text`.
+스키마는 Flyway 마이그레이션 `V1__create_orders.sql`로 만든다([ADR-0004](../adr/0004-flyway-schema-migration.md)). DB는 MySQL 8.4 또는 PostgreSQL 18이며, 같은 버전의 마이그레이션을 DB별 폴더(`db/migration/mysql`, `db/migration/postgresql`)에 둔다. DB별 타입은 [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)과 [데이터 모델](../data-model.md)을 따른다(ID는 UUID, 시각은 마이크로초 정밀도). 아래 제약은 두 DB에서 같다.
 
 ### 3.1 `orders`
 
@@ -164,7 +164,7 @@ Idempotency-Key: 6f1c2a52-6c0e-4c55-9a43-6a6f0f6a8f10
 
 ## 8. 테스트 수용 조건
 
-자동 테스트는 장바구니 저장소를 Redis 없이 대체하고, RDB는 Flyway 마이그레이션을 적용한 Embedded PostgreSQL을 쓴다([ADR-0009](../adr/0009-test-environments.md)). 실제 Redis·PostgreSQL을 포함한 흐름은 [E2E 테스트](e2e-test.md)가 확인한다.
+자동 테스트는 장바구니 저장소를 Redis 없이 대체한다. RDB는 Flyway 마이그레이션을 적용한 실제 DB를 쓰며, 아래 조건은 `./gradlew test`(Embedded PostgreSQL)와 `./gradlew mysqlTest`(Testcontainers MySQL) 모두에서 통과해야 한다([ADR-0009](../adr/0009-test-environments.md)). 실제 Redis와 두 DB를 포함한 흐름은 [E2E 테스트](e2e-test.md)가 확인한다.
 
 1. 장바구니가 있는 고객이 그 키로 `POST /orders`하면 `201 Created`, `Location` 헤더, 상태 `CREATED`, 카탈로그 이름·단가로 계산한 `lines`·`totalAmount`, 장바구니와 같은 `idempotencyKey`를 반환한다.
 2. 주문 생성 후 `orders` 한 행과 장바구니 라인 수만큼의 `order_lines`가 저장되고, `total_amount`는 라인 금액의 합이다.

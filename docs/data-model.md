@@ -4,7 +4,7 @@
 
 ## 1. 목적
 
-이 문서는 상품·장바구니·주문·결제의 저장 모델과 데이터 보존 기준을 정의한다. 상품은 코드 내 Mock 카탈로그로만 존재하고([ADR-0005](adr/0005-product-api-mock-catalog.md)), 장바구니는 Redis([ADR-0003](adr/0003-cart-in-redis-with-ttl.md), [ADR-0006](adr/0006-cart-per-customer.md), [ADR-0007](adr/0007-checkout-idempotency-key.md)), 주문·결제는 PostgreSQL/JPA에 저장한다([ADR-0008](adr/0008-postgresql-instead-of-sqlite.md)). RDB 스키마는 Flyway SQL 마이그레이션으로만 만들고 바꾼다([ADR-0004](adr/0004-flyway-schema-migration.md)). 이 문서의 필드·제약이 바뀌면 새 마이그레이션 버전 파일을 함께 추가한다.
+이 문서는 상품·장바구니·주문·결제의 저장 모델과 데이터 보존 기준을 정의한다. 상품은 코드 내 Mock 카탈로그로만 존재하고([ADR-0005](adr/0005-product-api-mock-catalog.md)), 장바구니는 Redis([ADR-0003](adr/0003-cart-in-redis-with-ttl.md), [ADR-0006](adr/0006-cart-per-customer.md), [ADR-0007](adr/0007-checkout-idempotency-key.md)), 주문·결제는 MySQL 또는 PostgreSQL에 JPA로 저장한다([ADR-0008](adr/0008-mysql-and-postgresql-instead-of-sqlite.md)). RDB 스키마는 Flyway SQL 마이그레이션으로만 만들고 바꾼다([ADR-0004](adr/0004-flyway-schema-migration.md)). 이 문서의 필드·제약이 바뀌면 두 DB 폴더에 같은 버전의 마이그레이션 파일을 함께 추가한다.
 
 금액은 KRW 최소 단위인 정수로 저장한다. 통화 변환은 지원하지 않는다.
 
@@ -99,12 +99,18 @@ Cart 생명주기:
 | `unitPrice` | 주문 시점 단가 | 0 이상 |
 | `lineAmount` | `quantity × unitPrice` | 서버 계산, `CHECK (line_amount = unit_price * quantity)` |
 
-저장 방식(PostgreSQL `V1__create_orders.sql` 기준, [ADR-0008](adr/0008-postgresql-instead-of-sqlite.md)):
+저장 방식(`db/migration/{mysql,postgresql}/V1__create_orders.sql` 기준, [ADR-0008](adr/0008-mysql-and-postgresql-instead-of-sqlite.md)). 두 DB의 마이그레이션은 이 문서의 필드·제약을 같은 의미로 구현한다.
 
-- 주문·주문 라인 `id`는 Hibernate가 만드는 `uuid`다. API의 `orderId`는 그 문자열 표현이다.
-- 시각(`createdAt`, `updatedAt`)은 `timestamptz`다. 주문 생성 시각은 마이크로초로 잘라 저장해, 처음 응답과 이후 조회의 `createdAt`이 같다.
-- 금액은 `bigint`, 수량은 `integer`, 문자열은 `text`다.
-- `order_lines.order_id`는 `orders.id`를 참조하는 FK이며 DB가 강제한다.
+| 의미 | MySQL | PostgreSQL |
+| --- | --- | --- |
+| 주문·주문 라인 `id`(Hibernate가 만드는 UUID) | `binary(16)` | `uuid` |
+| 시각(`createdAt`, `updatedAt`) | `datetime(6)`, UTC | `timestamptz` |
+| 금액 / 수량 | `bigint` / `int` | `bigint` / `integer` |
+| 문자열 | `varchar(n)`(멱등키는 `utf8mb4_bin`) | `text` |
+
+- API의 `orderId`는 UUID의 문자열 표현이다.
+- 주문 생성 시각은 마이크로초로 잘라 저장해, 처음 응답과 이후 조회의 `createdAt`이 같다.
+- `order_lines.order_id`는 `orders.id`를 참조하는 FK이며, FK와 `CHECK`는 두 DB 모두 강제한다.
 
 `OrderLine`은 주문 후 변경하지 않는다. `itemId`는 이 MVP에 추가하지 않는다. 하나의 상품을 어떤 품목에서 출고·매입했는지는 재고/조달 기능과 함께 별도 할당 모델로 추가한다.
 
