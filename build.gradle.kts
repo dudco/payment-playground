@@ -53,6 +53,11 @@ allOpen {
 	annotation("jakarta.persistence.Embeddable")
 }
 
+// Dockerfile이 이 이름으로 복사한다.
+tasks.bootJar {
+	archiveFileName = "app.jar"
+}
+
 tasks.withType<Test> {
 	useJUnitPlatform()
 }

@@ -1,0 +1,13 @@
+# 로컬 개발용 호스트 포트. `-f` 없이 docker compose를 실행하면 compose.yaml에 자동으로 합쳐진다.
+# E2E는 compose.yaml만 지정하므로 이 파일의 포트와 겹치지 않는다.
+services:
+  app-mysql:
+    ports: ["8080:8080"]
+  app-postgresql:
+    ports: ["8080:8080"]
+  mysql:
+    ports: ["3306:3306"]
+  postgres:
+    ports: ["5432:5432"]
+  redis:
+    ports: ["6379:6379"]

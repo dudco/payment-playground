@@ -13,19 +13,39 @@
 ## 기술 스택
 
 - Kotlin, Spring Boot, Java 21
-- SQLite: 주문·결제 데이터를 로컬 파일로 저장
-- Flyway: SQLite 스키마 마이그레이션 (`src/main/resources/db/migration`)
+- MySQL 8.4 / PostgreSQL 18: 주문·결제 데이터. 두 DB를 모두 지원한다([ADR-0008](docs/adr/0008-mysql-and-postgresql-instead-of-sqlite.md))
+- Flyway: DB별 스키마 마이그레이션 (`src/main/resources/db/migration/{mysql,postgresql}`)
 - Redis: 고객별 장바구니를 TTL과 함께 저장
+- Docker Compose: 로컬 개발·E2E용 앱·DB·Redis 스택 (`compose.yaml`)
 - Gradle Wrapper
 
 ## 실행
 
 ```bash
-./gradlew test
+./gradlew test    # 단위 테스트. DB·Redis·Docker가 필요 없다.
+```
+
+로컬 개발은 Docker Compose로 DB와 Redis를 띄운 뒤 `bootRun`한다. 기본 접속 DB는 MySQL이다.
+
+```bash
+docker compose --profile mysql up -d mysql redis
 ./gradlew bootRun
 ```
 
-`bootRun` 시 Flyway가 `./data/payment-playground.db`에 마이그레이션을 자동 적용합니다. 애플리케이션을 실행할 때는 Redis가 기본 주소(`localhost:6379`)에서 실행 중이어야 합니다. 자동 테스트(`./gradlew test`)는 Redis 없이 실행됩니다. 다른 주소는 `REDIS_HOST`, `REDIS_PORT` 환경 변수로 지정합니다.
+PostgreSQL로 띄우려면 `docker compose --profile postgresql up -d postgres redis` 후 접속 정보를 환경 변수로 넘긴다.
+
+```bash
+SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/payment_playground ./gradlew bootRun
+```
+
+앱까지 컨테이너로 띄울 때는 먼저 jar를 만든다. `compose.override.yaml`이 앱 `8080`, MySQL `3306`, PostgreSQL `5432`, Redis `6379` 포트를 연다.
+
+```bash
+./gradlew bootJar && docker compose --profile postgresql up -d --build
+docker compose --profile postgresql down -v
+```
+
+앱이 뜰 때 Flyway가 접속한 DB의 마이그레이션 폴더를 자동 적용한다. Redis 주소는 `REDIS_HOST`, `REDIS_PORT`, 장바구니 TTL은 `PAYMENT_PLAYGROUND_CART_TTL`(기본 `30m`)로 바꾼다.
 
 ## 문서 구조
 
