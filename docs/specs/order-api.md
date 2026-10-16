@@ -1,6 +1,6 @@
 # 주문 API 명세
 
-> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤, 3장 저장 모델과 8장 테스트 DB를 [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)·[ADR-0009](../adr/0009-test-environments.md)에 맞춰 갱신·초안)
+> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤, 3장 저장 모델과 8장 테스트 방식을 [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)·[ADR-0009](../adr/0009-test-environments.md)에 맞춰 갱신·초안)
 
 > [PRD](../prd.md), [데이터 모델](../data-model.md), [장바구니 API 명세](cart-api.md), [ADR-0003](../adr/0003-cart-in-redis-with-ttl.md), [ADR-0004](../adr/0004-flyway-schema-migration.md), [ADR-0007](../adr/0007-checkout-idempotency-key.md)을 바탕으로 한 두 번째 기능 명세다. 트래픽이 거의 없는 환경을 전제로 하며, 동시성 제어는 넣지 않는다([PRD 8. 알려진 한계](../prd.md#8-알려진-한계)).
 
@@ -164,17 +164,17 @@ Idempotency-Key: 6f1c2a52-6c0e-4c55-9a43-6a6f0f6a8f10
 
 ## 8. 테스트 수용 조건
 
-자동 테스트는 장바구니 저장소를 Redis 없이 대체한다. RDB는 Flyway 마이그레이션을 적용한 실제 DB를 쓰며, 아래 조건은 `./gradlew test`(Embedded PostgreSQL)와 `./gradlew mysqlTest`(Testcontainers MySQL) 모두에서 통과해야 한다([ADR-0009](../adr/0009-test-environments.md)). 실제 Redis와 두 DB를 포함한 흐름은 [E2E 테스트](e2e-test.md)가 확인한다.
+단위 테스트는 DB와 Redis를 쓰지 않는다([ADR-0009](../adr/0009-test-environments.md)). 서비스 테스트는 주문 저장소와 장바구니 저장소를 대체하고, 컨트롤러 테스트는 서비스를 대체한다. 아래에서 "저장된다"는 주문 저장소의 `save`가 기대한 주문으로 호출되는 것, "저장되지 않는다"는 호출되지 않는 것을 뜻한다. 실제 DB가 있어야 확인되는 조건(12번, 저장 후 재조회)은 [E2E 테스트](e2e-test.md)가 MySQL·PostgreSQL 두 스택에서 확인한다.
 
 1. 장바구니가 있는 고객이 그 키로 `POST /orders`하면 `201 Created`, `Location` 헤더, 상태 `CREATED`, 카탈로그 이름·단가로 계산한 `lines`·`totalAmount`, 장바구니와 같은 `idempotencyKey`를 반환한다.
-2. 주문 생성 후 `orders` 한 행과 장바구니 라인 수만큼의 `order_lines`가 저장되고, `total_amount`는 라인 금액의 합이다.
+2. 주문 생성 시 장바구니 라인 수만큼의 주문 라인을 가진 주문 하나가 저장되고, 총액은 라인 금액의 합이다.
 3. 주문 생성 커밋 후 장바구니 삭제가 호출된다. 트랜잭션이 실패하면 삭제가 호출되지 않는다.
 4. 장바구니 삭제가 실패해도 `201`로 주문을 반환한다.
-5. 같은 키로 다시 `POST /orders`하면 `200 OK`와 처음과 같은 주문을 반환하고, `orders` 행은 하나다. 장바구니가 없어도, 내용이 달라도 결과는 같다.
+5. 같은 키로 다시 `POST /orders`하면 `200 OK`와 처음과 같은 주문을 반환하고, 새 주문을 저장하지 않는다. 장바구니가 없어도, 내용이 달라도 결과는 같다.
 6. 재호출 시 같은 키를 가진 장바구니가 남아 있으면 삭제된다.
 7. 장바구니가 없으면 `404 CART_NOT_FOUND`이고 주문이 저장되지 않는다.
 8. 장바구니 키와 다른 키, 또는 다른 고객 주문의 키로 요청하면 `409 IDEMPOTENCY_KEY_MISMATCH`이고 주문이 저장되지 않는다.
 9. `Idempotency-Key`·`X-Customer-ID` 누락·공백은 `400 VALIDATION_ERROR`이다.
 10. 주문 후 카탈로그 가격이 바뀌어도 `GET /orders/{orderId}`는 주문 시점 단가와 금액을 반환한다(테스트용 카탈로그로 검증).
 11. `GET /orders/{orderId}`는 본인 주문을 반환하고, 없는 주문·다른 고객의 주문·UUID가 아닌 ID는 `404 ORDER_NOT_FOUND`이다.
-12. 마이그레이션의 DB 제약이 동작한다: 같은 `idempotency_key` 두 번 저장, `quantity` 0·100, `line_amount ≠ unit_price × quantity`는 저장에 실패한다.
+12. 마이그레이션의 DB 제약이 동작한다: 같은 `idempotency_key` 두 번 저장, `quantity` 0·100, `line_amount ≠ unit_price × quantity`는 저장에 실패한다. [E2E](e2e-test.md#5-시나리오) E4가 확인한다.

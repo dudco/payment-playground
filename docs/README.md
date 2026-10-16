@@ -51,7 +51,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [ADR-0006: 장바구니를 고객별로 하나 두고 전체 교체 방식으로 저장](adr/0006-cart-per-customer.md)
 - [ADR-0007: 장바구니에서 발급한 체크아웃 멱등키를 주문·결제까지 사용](adr/0007-checkout-idempotency-key.md)
 - [ADR-0008: 주문·결제 RDB를 SQLite에서 MySQL·PostgreSQL 두 DB로 전환](adr/0008-mysql-and-postgresql-instead-of-sqlite.md) (초안)
-- [ADR-0009: 테스트 환경을 단위·통합, E2E, 성능 측정 세 단계로 나눈다](adr/0009-test-environments.md) (초안)
+- [ADR-0009: 테스트를 단위 테스트와 E2E 두 단계로 시작하고, DB 통합 테스트는 동시성 단계에서 추가한다](adr/0009-test-environments.md) (초안)
 
 ### `specs/`
 

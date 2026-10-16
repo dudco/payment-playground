@@ -29,7 +29,7 @@ SQLite에 맞추느라 생긴 우회도 있다. 시각 타입이 없어 문자�
 
 ### 두 DB를 같은 수준으로 지원한다
 
-- 주문·결제 RDB로 MySQL 8.4 LTS와 PostgreSQL 18(`18.6`)을 모두 지원한다. 어느 쪽도 "보조"가 아니다. 모든 기능은 두 DB에서 같은 테스트를 통과해야 한다([ADR-0009](0009-test-environments.md)).
+- 주문·결제 RDB로 MySQL 8.4 LTS와 PostgreSQL 18(`18.6`)을 모두 지원한다. 어느 쪽도 "보조"가 아니다. 모든 기능은 두 DB 스택에서 같은 E2E를 통과해야 한다([ADR-0009](0009-test-environments.md)).
 - 앱은 접속 URL(`SPRING_DATASOURCE_URL` 등 환경 변수)만 보고 DB를 정한다. Hibernate 방언은 JDBC 메타데이터로 자동 감지하고, 앱 코드에 DB 분기를 두지 않는다.
 - `bootRun`의 기본 접속 정보는 로컬 Docker Compose의 MySQL이다. PostgreSQL로 띄우려면 환경 변수로 URL을 바꾼다.
 - 의존성: `com.mysql:mysql-connector-j`, `org.postgresql:postgresql`(런타임), `org.flywaydb:flyway-mysql`, `org.flywaydb:flyway-database-postgresql`을 추가하고 `org.xerial:sqlite-jdbc`, `org.hibernate.orm:hibernate-community-dialects`를 제거한다. 버전은 Spring Boot BOM을 따른다.
@@ -65,10 +65,9 @@ SQLite에 맞추느라 생긴 우회도 있다. 시각 타입이 없어 문자�
 - 엔티티의 `columnDefinition`은 지우고 각 방언의 기본 매핑을 쓴다. 위 표와 Hibernate 기본 매핑이 `ddl-auto=validate`를 통과하는지는 구현 계획에서 확인한다.
 - 무작위 UUID(v4) 기본 키는 InnoDB 클러스터드 인덱스에서 무작위 위치 삽입(페이지 분할)을 만든다. 지금은 그대로 두고, 성능 단계의 관찰 대상으로 남긴다.
 
-### 제약과 테스트 정리
+### 제약
 
 - FK `order_lines.order_id → orders.id`와 `CHECK` 제약을 두 DB 모두에서 강제한다(MySQL은 8.0.16부터 `CHECK`를 강제한다).
-- 테스트 DB 정리는 Flyway 이력을 뺀 모든 테이블을 비운다. PostgreSQL은 한 번의 `TRUNCATE ... CASCADE`, MySQL은 FK 검사를 잠시 끄고 테이블마다 `TRUNCATE`한다.
 - 로컬 SQLite 파일과 `data/` 디렉터리, 관련 `.gitignore` 항목을 지운다.
 
 ## 고려한 대안
@@ -82,7 +81,7 @@ SQLite에 맞추느라 생긴 우회도 있다. 시각 타입이 없어 문자�
 
 ### 대안 2: PostgreSQL 하나만
 
-- 장점: 마이그레이션이 한 벌이고, Embedded PostgreSQL로 모든 DB 테스트를 Docker 없이 돌린다.
+- 장점: 마이그레이션이 한 벌이고, DB 하나만 고려하면 된다.
 - 단점: InnoDB의 undo 기반 MVCC, next-key lock, 클러스터드 인덱스를 관찰할 수 없어 학습 목표를 채우지 못한다.
 
 채택하지 않는다. 이 ADR의 첫 초안은 이 안이었다. 그때 MySQL을 기각한 근거 중 "`SKIP LOCKED`·잠금 기능이 부족하다"는 틀렸다. MySQL 8.0부터 `SKIP LOCKED`/`NOWAIT`과 이름 잠금(`GET_LOCK`)을 지원한다. 남는 실제 차이는 트랜잭션 DDL과 부분 인덱스가 없다는 점이다.
@@ -90,7 +89,7 @@ SQLite에 맞추느라 생긴 우회도 있다. 시각 타입이 없어 문자�
 ### 대안 3: MySQL 하나만
 
 - 장점: 마이그레이션이 한 벌이다.
-- 단점: 두 DB 비교가 불가능하다. MySQL은 Docker 없이 쓸 만한 내장 실행 방법이 없어, DB가 들어가는 모든 테스트에 Docker가 필요하다([ADR-0009](0009-test-environments.md) 대안 1).
+- 단점: 두 DB 비교가 불가능하다.
 
 채택하지 않는다.
 
@@ -112,6 +111,6 @@ SQLite에 맞추느라 생긴 우회도 있다. 시각 타입이 없어 문자�
 
 - 로컬에서 앱을 띄우려면 MySQL 또는 PostgreSQL이 필요하다. Compose 프로필로 고른다(예: `docker compose --profile mysql up -d mysql redis` 후 `./gradlew bootRun`). 세부는 [E2E 테스트 명세](../specs/e2e-test.md) 2장.
 - 동시성 단계에서 행 잠금·격리 수준·제약 위반을 두 DB의 실제 동작으로 재현하고 비교할 수 있다.
-- 마이그레이션 SQL을 두 벌 관리한다. 한쪽만 고치는 실수는 두 DB 테스트([ADR-0009](0009-test-environments.md))가 잡는다.
+- 마이그레이션 SQL을 두 벌 관리한다. 한쪽만 고치는 실수는 두 DB 스택의 E2E([ADR-0009](0009-test-environments.md))가 잡는다.
 - 각자 가진 로컬 SQLite DB의 주문 데이터는 옮기지 않고 버린다.
 - 이 전환 커밋 이후 마이그레이션은 다시 버전을 올려서만 바꾼다.

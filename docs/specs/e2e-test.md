@@ -1,18 +1,19 @@
 # E2E 테스트 명세
 
-> 상태: 초안 · 작성일: 2026-10-16 · 최종 갱신일: 2026-10-16 (MySQL·PostgreSQL 두 DB 스택으로 확장)
+> 상태: 초안 · 작성일: 2026-10-16 · 최종 갱신일: 2026-10-16 (MySQL·PostgreSQL 두 DB 스택으로 확장, 단위 테스트가 DB를 쓰지 않게 되어 주문 재조회·마이그레이션 제약 확인 추가)
 
-> [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)(MySQL·PostgreSQL 두 DB 지원)과 [ADR-0009](../adr/0009-test-environments.md)(테스트 환경 세 단계)를 바탕으로, 컨테이너로 띄운 앱에 실제 HTTP 요청을 보내 상품·장바구니·주문 흐름을 확인하는 E2E 테스트를 정의한다. 지금까지 사람이 `bootRun`·`curl`·`redis-cli`로 하던 수동 확인을 대체한다.
+> [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)(MySQL·PostgreSQL 두 DB 지원)과 [ADR-0009](../adr/0009-test-environments.md)(단위 테스트와 E2E 두 단계)를 바탕으로, 컨테이너로 띄운 앱에 실제 HTTP 요청을 보내 상품·장바구니·주문 흐름을 확인하는 E2E 테스트를 정의한다. 지금까지 사람이 `bootRun`·`curl`·`redis-cli`로 하던 수동 확인을 대체한다.
 
 ## 1. 범위
 
 - 대상: [상품 조회](product-api.md), [장바구니](cart-api.md), [주문](order-api.md) API의 사용자 흐름과, 그 결과로 Redis·RDB에 남는 상태. 같은 시나리오를 MySQL 스택과 PostgreSQL 스택에서 각각 돌린다.
-- 범위 밖: 성능·부하 측정(별도 스펙), 동시 요청 재현(동시성 단계), 기능별 세부 규칙(상태 코드·오류 코드·검증·멱등 재호출 등, 단위·통합 테스트가 확인한다).
+- 범위 밖: 성능·부하 측정(별도 스펙), 동시 요청 재현(동시성 단계), 기능별 세부 규칙(상태 코드·오류 코드·검증·멱등 재호출 등, 단위 테스트가 확인한다).
 
-E2E는 단위·통합 테스트로는 확인할 수 없는 것만 본다.
+E2E는 단위 테스트로는 확인할 수 없는 것만 본다. 단위 테스트는 DB와 Redis를 쓰지 않고 호출과 인자까지만 확인한다([ADR-0009](../adr/0009-test-environments.md)).
 
 - 실제 앱 이미지가 운영 설정(환경 변수)으로 DB·Redis에 붙어 뜨는가. 앱이 뜬 것 자체가 그 DB의 Flyway 마이그레이션 적용과 스키마 검증(`ddl-auto=validate`) 통과의 증거다.
-- 실제 Redis의 동작: JSON 저장 형식, TTL 설정과 만료. 단위·통합 테스트는 Redis를 대체한다.
+- 실제 Redis의 동작: JSON 저장 형식, TTL 설정과 만료.
+- 실제 DB의 동작: 저장 후 재조회(시각 정밀도, 지연 로딩), 마이그레이션이 만든 제약.
 - 여러 저장소에 걸친 흐름: 장바구니(Redis) → 주문(DB) → 장바구니 삭제(Redis).
 
 ## 2. 실행 환경
@@ -58,6 +59,7 @@ DB는 Compose 프로필로 고른다. 한 번에 한 프로필만 켠다.
 - 테스트 시작 시 Testcontainers `ComposeContainer`가 `compose.yaml`을 `e2e.db`에 해당하는 프로필로 띄운다(`COMPOSE_PROFILES` 환경 변수). 앱 서비스(`app-mysql` 또는 `app-postgresql`)가 `GET /products`에 `200`을 돌려줄 때까지 기다린다(최대 2분). 한 태스크 안의 모든 E2E 테스트 클래스가 한 번 띄운 스택을 공유하고, 끝나면 컨테이너와 볼륨을 지운다.
 - HTTP는 JDK `HttpClient`로 보낸다. 상태 확인은 Lettuce(Redis)와 JDBC(그 스택의 DB)로 각 서비스에 직접 붙어 한다.
 - DB 상태 확인 SQL은 두 DB에서 같은 문장을 쓴다. ID 비교처럼 표현이 다른 부분은 하네스가 DB별로 감싼다(MySQL `binary(16)` ↔ UUID 문자열).
+- 마이그레이션 제약 확인(E4)은 앱을 거치지 않고 JDBC로 그 스택의 DB에 직접 `INSERT`한다. 확인용 행은 테스트 안의 트랜잭션에서 쓰고 롤백해 남기지 않는다.
 - 테스트끼리 데이터를 지우지 않는다. 대신 테스트마다 무작위 고객 ID(`e2e-<UUID>`)를 써서 서로 영향을 주지 않는다.
 - 테스트 보고서의 표시 이름에 DB(`[mysql]`, `[postgresql]`)를 붙여 어느 스택에서 실패했는지 바로 알 수 있게 한다.
 - 실패 시 앱 컨테이너 로그를 테스트 출력에 남긴다.
@@ -69,14 +71,15 @@ E2E는 `CART_TTL=10s`로 스택을 띄운다(4장 하네스가 환경 변수로 
 | ID | 시나리오 | 확인 |
 | --- | --- | --- |
 | E1 | 장바구니 저장이 실제 Redis에 남는다 | `POST /cart`(`americano` 2, `cake` 1)가 `200`이고 `idempotencyKey`가 있다. Redis `cart:{customerId}`가 있고 TTL이 1–10초다. 값 JSON에 `idempotencyKey`·`lines`(`[{"productId":"americano","quantity":2},{"productId":"cake","quantity":1}]`)가 있고 `productName`·`price`가 없다 |
-| E2 | 주문이 두 저장소에 걸쳐 이어진다 | E1과 같은 장바구니를 저장한 고객이 그 키로 `POST /orders` → `201`, `Location: /orders/{orderId}`. Redis `cart:{customerId}`가 없다. DB `orders`에 그 키의 행 1개(`id`가 `orderId`, `status` `CREATED`, `created_at`이 응답 `createdAt`과 마이크로초까지 같은 시각), `order_lines`에 2행 |
+| E2 | 주문이 두 저장소에 걸쳐 이어진다 | E1과 같은 장바구니를 저장한 고객이 그 키로 `POST /orders` → `201`, `Location: /orders/{orderId}`. Redis `cart:{customerId}`가 없다. DB `orders`에 그 키의 행 1개(`id`가 `orderId`, `status` `CREATED`, `created_at`이 응답 `createdAt`과 마이크로초까지 같은 시각), `order_lines`에 2행. `Location`으로 `GET`하면 `200`이고 본문이 주문 응답과 같다(`lines` 2개 포함) |
 | E3 | 장바구니가 TTL로 만료된다 | 장바구니 저장 후 Redis 키가 사라질 때까지 기다린다(최대 TTL + 5초, 0.5초 간격 확인). 사라진 뒤 `GET /cart`는 빈 장바구니(`idempotencyKey` `null`, `lines` `[]`, `totalAmount` 0, `expiresAt` `null`), 저장할 때 받은 키로 `POST /orders`는 `404 CART_NOT_FOUND` |
+| E4 | 마이그레이션 제약이 DB에서 동작한다 | JDBC로 직접 쓸 때 다음은 실패한다: 이미 있는 `idempotency_key`로 `orders` 저장, `quantity` 0·100, `line_amount ≠ unit_price × quantity`, 없는 `order_id`를 가리키는 `order_lines`, 허용하지 않는 `status`. 대소문자만 다른 `idempotency_key`는 저장된다(MySQL `utf8mb4_bin` 확인) |
 
-E1과 E2는 각자 다른 고객 ID를 쓴다. E2는 Redis 확인과 주문 요청 사이가 TTL(10초)보다 짧아야 하므로 장바구니 저장 직후 바로 주문한다. E2의 `created_at` 비교는 두 DB의 시각 저장 방식(MySQL `datetime(6)` UTC, PostgreSQL `timestamptz`)이 같은 순간을 돌려주는지도 함께 확인한다.
+E1과 E2는 각자 다른 고객 ID를 쓴다. E2는 Redis 확인과 주문 요청 사이가 TTL(10초)보다 짧아야 하므로 장바구니 저장 직후 바로 주문한다. E2의 `created_at` 비교는 두 DB의 시각 저장 방식(MySQL `datetime(6)` UTC, PostgreSQL `timestamptz`)이 같은 순간을 돌려주는지도 함께 확인한다. E2의 재조회는 `lines`를 트랜잭션 안에서 읽는지(지연 로딩)를 확인한다. 단위 테스트는 저장소를 대체하므로 이 둘을 볼 수 없다.
 
 ## 6. 수용 조건
 
-1. Docker가 실행 중인 맥에서 이미지가 하나도 없는 상태로 `./gradlew e2eTest`를 실행하면 MySQL·PostgreSQL 두 스택 모두에서 E1–E3이 통과한다.
+1. Docker가 실행 중인 맥에서 이미지가 하나도 없는 상태로 `./gradlew e2eTest`를 실행하면 MySQL·PostgreSQL 두 스택 모두에서 E1–E4가 통과한다.
 2. 실행이 끝나면(실패해도) E2E가 만든 컨테이너·네트워크·볼륨이 남지 않는다.
 3. 로컬 개발 스택(`docker compose --profile ... up -d`)이 떠 있어도 `e2eTest`가 포트 충돌 없이 돈다.
 4. Docker가 없어도 `./gradlew test`와 `./gradlew build`는 성공한다.
