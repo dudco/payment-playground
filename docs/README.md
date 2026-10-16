@@ -46,10 +46,12 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [ADR-0001: 결제수단별 Gateway 분리](adr/0001-payment-gateway-by-method.md)
 - [ADR-0002: 멱등키 기반 Cart 초안에서만 주문 생성](adr/0002-cart-checkout-creates-order.md) (대체됨)
 - [ADR-0003: Cart 초안을 Redis에 TTL과 함께 저장](adr/0003-cart-in-redis-with-ttl.md) (일부 대체됨)
-- [ADR-0004: Flyway로 RDB 스키마 관리](adr/0004-flyway-schema-migration.md)
+- [ADR-0004: Flyway로 RDB 스키마 관리](adr/0004-flyway-schema-migration.md) (일부 대체됨)
 - [ADR-0005: 상품 API는 코드 내 Mock 카탈로그로 제공](adr/0005-product-api-mock-catalog.md)
 - [ADR-0006: 장바구니를 고객별로 하나 두고 전체 교체 방식으로 저장](adr/0006-cart-per-customer.md)
 - [ADR-0007: 장바구니에서 발급한 체크아웃 멱등키를 주문·결제까지 사용](adr/0007-checkout-idempotency-key.md)
+- [ADR-0008: 주문·결제 RDB를 SQLite에서 PostgreSQL로 전환](adr/0008-postgresql-instead-of-sqlite.md) (초안)
+- [ADR-0009: 테스트 환경을 단위·통합, E2E, 성능 측정 세 단계로 나눈다](adr/0009-test-environments.md) (초안)
 
 ### `specs/`
 
@@ -65,6 +67,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [상품 조회 API 명세](specs/product-api.md)
 - [장바구니 API 명세](specs/cart-api.md)
 - [주문 API 명세](specs/order-api.md)
+- [E2E 테스트 명세](specs/e2e-test.md) (초안)
 
 ### `plans/`
 

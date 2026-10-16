@@ -1,6 +1,6 @@
 # 주문 API 명세
 
-> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤)
+> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤, 3장 저장 모델을 [ADR-0008](../adr/0008-postgresql-instead-of-sqlite.md)에 맞춰 갱신·초안)
 
 > [PRD](../prd.md), [데이터 모델](../data-model.md), [장바구니 API 명세](cart-api.md), [ADR-0003](../adr/0003-cart-in-redis-with-ttl.md), [ADR-0004](../adr/0004-flyway-schema-migration.md), [ADR-0007](../adr/0007-checkout-idempotency-key.md)을 바탕으로 한 두 번째 기능 명세다. 트래픽이 거의 없는 환경을 전제로 하며, 동시성 제어는 넣지 않는다([PRD 8. 알려진 한계](../prd.md#8-알려진-한계)).
 
@@ -44,7 +44,7 @@ io.github.dudco.paymentplayground.order
 
 ## 3. 저장 모델
 
-스키마는 Flyway 마이그레이션 `V1__create_orders.sql`로 만든다([ADR-0004](../adr/0004-flyway-schema-migration.md)). 열 타입과 시각 저장 형식은 구현 계획에서 Hibernate SQLite 매핑을 확인한 뒤 확정한다.
+스키마는 Flyway 마이그레이션 `V1__create_orders.sql`로 만든다([ADR-0004](../adr/0004-flyway-schema-migration.md)). DB는 PostgreSQL이며 타입은 [ADR-0008](../adr/0008-postgresql-instead-of-sqlite.md)을 따른다: ID `uuid`, 시각 `timestamptz`(마이크로초), 금액 `bigint`, 수량 `integer`, 문자열 `text`.
 
 ### 3.1 `orders`
 
@@ -58,7 +58,7 @@ io.github.dudco.paymentplayground.order
 | `created_at` | 주문 생성 시각 | `NOT NULL` |
 | `updated_at` | 마지막 상태 변경 시각 | `NOT NULL` |
 
-- `PAID`는 이 스펙에서 쓰지 않는다. SQLite는 `CHECK` 제약을 바꾸려면 테이블을 다시 만들어야 하므로, 결제 스펙에서 쓸 값을 미리 허용해 둔다. `CREATED → PAID` 전이 규칙은 결제 스펙에서 정한다.
+- `PAID`는 이 스펙에서 쓰지 않는다. 결제 스펙에서 쓸 값을 미리 허용해 둔다. `CREATED → PAID` 전이 규칙은 결제 스펙에서 정한다.
 - 생성 시 `updated_at = created_at`이다.
 
 ### 3.2 `order_lines`
@@ -66,7 +66,7 @@ io.github.dudco.paymentplayground.order
 | 열 | 설명 | 제약 |
 | --- | --- | --- |
 | `id` | 주문 라인 ID(UUID 문자열) | PK |
-| `order_id` | 소속 주문 | `NOT NULL`, FK → `orders.id` (선언만 하고 이 단계에서는 강제하지 않는다. SQLite `foreign_keys`가 꺼져 있고, 테스트 DB 정리기가 테이블을 순서 없이 비운다.) |
+| `order_id` | 소속 주문 | `NOT NULL`, FK → `orders.id` |
 | `product_id` | 상품 ID | `NOT NULL` |
 | `product_name` | 주문 시점 상품명 | `NOT NULL` |
 | `unit_price` | 주문 시점 단가 | `NOT NULL`, `CHECK (unit_price >= 0)` |
@@ -164,7 +164,7 @@ Idempotency-Key: 6f1c2a52-6c0e-4c55-9a43-6a6f0f6a8f10
 
 ## 8. 테스트 수용 조건
 
-자동 테스트는 장바구니 저장소를 Redis 없이 대체하고, RDB는 기존과 같이 Flyway 마이그레이션을 적용한 SQLite 파일 DB를 쓴다.
+자동 테스트는 장바구니 저장소를 Redis 없이 대체하고, RDB는 Flyway 마이그레이션을 적용한 Embedded PostgreSQL을 쓴다([ADR-0009](../adr/0009-test-environments.md)). 실제 Redis·PostgreSQL을 포함한 흐름은 [E2E 테스트](e2e-test.md)가 확인한다.
 
 1. 장바구니가 있는 고객이 그 키로 `POST /orders`하면 `201 Created`, `Location` 헤더, 상태 `CREATED`, 카탈로그 이름·단가로 계산한 `lines`·`totalAmount`, 장바구니와 같은 `idempotencyKey`를 반환한다.
 2. 주문 생성 후 `orders` 한 행과 장바구니 라인 수만큼의 `order_lines`가 저장되고, `total_amount`는 라인 금액의 합이다.
