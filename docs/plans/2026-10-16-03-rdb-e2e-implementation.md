@@ -344,7 +344,7 @@ git commit -m "test: E2E 소스셋·태스크·Compose 하네스와 장바구니
 **Interfaces:**
 - Consumes: Task 4의 `E2eStack`, `E2eDb`, `E2eHttp`, `newCustomerId()`.
 
-- [ ] **Step 1: E2를 쓴다** (`OrderFlowE2eTest`)
+- [x] **Step 1: E2를 쓴다** (`OrderFlowE2eTest`)
 
 ```kotlin
 @Test
@@ -372,13 +372,13 @@ fun `E2 주문이 두 저장소에 걸쳐 이어진다`() {
 ```
 `CART_BODY`는 E1과 같은 장바구니(`americano` 2, `cake` 1)다. 장바구니 저장 직후 바로 주문한다(TTL 10초).
 
-- [ ] **Step 2: E3을 쓴다** (`CartRedisE2eTest`에 추가)
+- [x] **Step 2: E3을 쓴다** (`CartRedisE2eTest`에 추가)
 
 `E3 장바구니가 TTL로 만료된다`: 장바구니를 저장하고 키를 받은 뒤, `redis().exists("cart:$customerId") == 0L`이 될 때까지 0.5초 간격으로 최대 15초(TTL + 5초) 기다린다(넘으면 실패). 그 뒤:
   - `GET /cart` → `200`, `idempotencyKey`·`expiresAt`이 JSON `null`, `lines`가 `[]`, `totalAmount`가 `0`.
   - 받았던 키로 `POST /orders` → `404`, `code`가 `"CART_NOT_FOUND"`.
 
-- [ ] **Step 3: E4를 쓴다** (`MigrationConstraintsE2eTest`)
+- [x] **Step 3: E4를 쓴다** (`MigrationConstraintsE2eTest`)
 
 각 경우를 새 커넥션의 트랜잭션(`autoCommit = false`)에서 실행하고 끝나면 항상 `rollback()`한다. 선행 주문 행은 `E2eDb.newUuid()`·`E2eDb.now()`로 넣는다. 테스트 이름과 기대:
   - `E4 같은 멱등키 주문은 두 번 저장할 수 없다`: 두 번째 `INSERT INTO orders`가 `SQLException`.
@@ -389,11 +389,11 @@ fun `E2 주문이 두 저장소에 걸쳐 이어진다`() {
   - `E4 대소문자만 다른 멱등키는 다른 키다`: `'E2E-Key'`와 `'e2e-key'` 두 주문이 모두 저장된다.
   - 정상 행(수량 1·99, 금액 일치)은 저장된다는 대조 단언을 같은 테스트 안에 하나씩 둔다. 그래야 실패가 제약 때문인지 SQL 오류 때문인지 구분된다.
 
-- [ ] **Step 4: README에 E2E 실행을 적는다**
+- [x] **Step 4: README에 E2E 실행을 적는다**
 
 실행 절에 `./gradlew e2eTest`(Docker 필요, MySQL·PostgreSQL 두 스택, 각 수 분), 한 DB만 볼 때 `./gradlew e2eTestMysql`을 추가한다.
 
-- [ ] **Step 5: 컴파일을 확인한다**
+- [x] **Step 5: 컴파일을 확인한다**
 
 Run: `./gradlew compileE2eTestKotlin test`
 Expected: BUILD SUCCESSFUL
@@ -403,7 +403,7 @@ Expected: BUILD SUCCESSFUL
 Run: `./gradlew test e2eTest`
 Expected: 단위 테스트 통과, `[mysql]`·`[postgresql]` 각각 E1–E4 전부 PASS, 끝난 뒤 남은 컨테이너·네트워크·볼륨이 없다([E2E 명세](../specs/e2e-test.md) 6장 수용 조건 1–5).
 
-- [ ] **Step 7: 커밋한다**
+- [x] **Step 7: 커밋한다**
 
 ```bash
 git add src/e2eTest README.md
