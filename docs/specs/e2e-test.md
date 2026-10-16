@@ -7,9 +7,13 @@
 ## 1. 범위
 
 - 대상: [상품 조회](product-api.md), [장바구니](cart-api.md), [주문](order-api.md) API의 사용자 흐름과, 그 결과로 Redis·PostgreSQL에 남는 상태.
-- 범위 밖: 성능·부하 측정(별도 스펙), 동시 요청 재현(동시성 단계), 장바구니 TTL 만료까지 기다리는 시나리오(30분), 기능별 세부 검증 규칙(이미 단위·통합 테스트가 확인한다).
+- 범위 밖: 성능·부하 측정(별도 스펙), 동시 요청 재현(동시성 단계), 기능별 세부 규칙(상태 코드·오류 코드·검증·멱등 재호출 등, 단위·통합 테스트가 확인한다).
 
-E2E는 "실제 구성요소를 이어 붙였을 때 흐름이 맞는가"만 본다. 같은 규칙을 단위·통합 테스트와 중복해서 모두 다시 확인하지 않는다.
+E2E는 단위·통합 테스트로는 확인할 수 없는 것만 본다.
+
+- 실제 앱 이미지가 운영 설정(환경 변수)으로 DB·Redis에 붙어 뜨는가. 앱이 뜬 것 자체가 Flyway 적용과 스키마 검증(`ddl-auto=validate`) 통과의 증거다.
+- 실제 Redis의 동작: JSON 저장 형식, TTL 설정과 만료. 단위·통합 테스트는 Redis를 대체한다.
+- 여러 저장소에 걸친 흐름: 장바구니(Redis) → 주문(DB) → 장바구니 삭제(Redis).
 
 ## 2. 실행 환경
 
@@ -20,7 +24,7 @@ E2E는 "실제 구성요소를 이어 붙였을 때 흐름이 맞는가"만 본�
 
 | 서비스 | 이미지 | 자원 상한 | 고정 설정 |
 | --- | --- | --- | --- |
-| `app` | 저장소 `Dockerfile`로 빌드(`bootJar` 결과 복사, 베이스는 Eclipse Temurin 21 JRE의 정확한 패치 버전 태그) | `cpus: 2`, `mem_limit: 1g` | JVM `-Xms512m -Xmx512m -XX:+UseG1GC`, Hikari `maximum-pool-size=10` |
+| `app` | 저장소 `Dockerfile`로 빌드(`bootJar` 결과 복사, 베이스는 Eclipse Temurin 21 JRE의 정확한 패치 버전 태그) | `cpus: 2`, `mem_limit: 1g` | JVM `-Xms512m -Xmx512m -XX:+UseG1GC`, Hikari `maximum-pool-size=10`, 장바구니 TTL `PAYMENT_PLAYGROUND_CART_TTL=${CART_TTL:-30m}` |
 | `postgres` | `postgres:18.6` | `cpus: 2`, `mem_limit: 1g` | `max_connections=100`, `shared_buffers=256MB`, DB·사용자 `payment_playground`/`payment` |
 | `redis` | `redis:7.4`(정확한 패치 버전 태그) | `cpus: 1`, `mem_limit: 256m` | 영속화 끔(`--save "" --appendonly no`) |
 
@@ -43,24 +47,19 @@ E2E는 "실제 구성요소를 이어 붙였을 때 흐름이 맞는가"만 본�
 
 ## 5. 시나리오
 
+E2E는 `CART_TTL=10s`로 스택을 띄운다(4장 하네스가 환경 변수로 넘긴다). 운영·성능 측정에서는 기본값 `30m`이다.
+
 | ID | 시나리오 | 확인 |
 | --- | --- | --- |
-| E1 | 상품 목록 | `GET /products`가 `200`, 5개, 첫 상품 `americano`/4500 |
-| E2 | 장바구니 저장 | `POST /cart`(`americano` 2, `cake` 1)가 `200`, `totalAmount` 15000, `idempotencyKey` 있음. Redis `cart:{customerId}`가 있고 TTL이 1–1800초, 값 JSON에 `idempotencyKey`·`lines`가 있고 `productName`·`price`가 없음 |
-| E3 | 장바구니 조회는 TTL을 늘리지 않음 | E2 직후 TTL을 읽고 `GET /cart` 뒤 다시 읽으면 늘지 않음. 응답의 `idempotencyKey`가 E2와 같음 |
-| E4 | 주문 생성 | E2의 키로 `POST /orders`가 `201`, `Location: /orders/{orderId}`, `status` `CREATED`, `totalAmount` 15000, 라인 `americano`·`cake` 순서. Redis `cart:{customerId}`가 없음. `orders`에 그 키의 행 1개(`status` `CREATED`, `created_at`이 응답 `createdAt`과 같은 시각), `order_lines`에 2행 |
-| E5 | 같은 키 재요청 | 같은 요청이 `200`, 본문이 E4 응답과 같음. `orders` 행은 여전히 1개 |
-| E6 | 주문 조회 | `GET /orders/{orderId}`가 `200`, 본문이 E4 응답과 같음. 다른 고객 ID로는 `404 ORDER_NOT_FOUND`, `GET /orders/not-a-uuid`도 `404 ORDER_NOT_FOUND` |
-| E7 | 장바구니 없이 주문 | 새 고객이 임의 키로 `POST /orders` → `404 CART_NOT_FOUND`, 그 키의 주문 없음 |
-| E8 | 장바구니와 다른 키 | 장바구니를 저장한 고객이 다른 키로 `POST /orders` → `409 IDEMPOTENCY_KEY_MISMATCH`, 응답 본문에 보낸 키 값이 없음, 주문 없음, Redis 장바구니 그대로 |
-| E9 | 헤더 누락·공백 | `Idempotency-Key` 없음, 공백, `X-Customer-ID` 없음 → 모두 `400 VALIDATION_ERROR` |
-| E10 | 빈 DB에 마이그레이션 적용 | `flyway_schema_history`에 버전 `1`이 성공으로 기록됨 |
+| E1 | 장바구니 저장이 실제 Redis에 남는다 | `POST /cart`(`americano` 2, `cake` 1)가 `200`이고 `idempotencyKey`가 있다. Redis `cart:{customerId}`가 있고 TTL이 1–10초다. 값 JSON에 `idempotencyKey`·`lines`(`[{"productId":"americano","quantity":2},{"productId":"cake","quantity":1}]`)가 있고 `productName`·`price`가 없다 |
+| E2 | 주문이 두 저장소에 걸쳐 이어진다 | E1과 같은 장바구니를 저장한 고객이 그 키로 `POST /orders` → `201`, `Location: /orders/{orderId}`. Redis `cart:{customerId}`가 없다. DB `orders`에 그 키의 행 1개(`status` `CREATED`, `created_at`이 응답 `createdAt`과 같은 시각), `order_lines`에 2행 |
+| E3 | 장바구니가 TTL로 만료된다 | 장바구니 저장 후 Redis 키가 사라질 때까지 기다린다(최대 TTL + 5초, 0.5초 간격 확인). 사라진 뒤 `GET /cart`는 빈 장바구니(`idempotencyKey` `null`, `lines` `[]`, `totalAmount` 0, `expiresAt` `null`), 저장할 때 받은 키로 `POST /orders`는 `404 CART_NOT_FOUND` |
 
-E2–E6은 한 고객의 이어지는 흐름이므로 한 테스트 메서드 안에서 차례로 확인한다.
+E1과 E2는 각자 다른 고객 ID를 쓴다. E2는 Redis 확인과 주문 요청 사이가 TTL(10초)보다 짧아야 하므로 장바구니 저장 직후 바로 주문한다.
 
 ## 6. 수용 조건
 
-1. Docker가 실행 중인 맥에서 이미지가 하나도 없는 상태로 `./gradlew e2eTest`를 실행하면 E1–E10이 모두 통과한다.
+1. Docker가 실행 중인 맥에서 이미지가 하나도 없는 상태로 `./gradlew e2eTest`를 실행하면 E1–E3이 모두 통과한다.
 2. 실행이 끝나면(실패해도) E2E가 만든 컨테이너·네트워크·볼륨이 남지 않는다.
 3. 로컬 개발 스택(`docker compose up -d`)이 떠 있어도 `e2eTest`가 포트 충돌 없이 돈다.
 4. Docker가 없어도 `./gradlew test`와 `./gradlew build`는 성공한다.
