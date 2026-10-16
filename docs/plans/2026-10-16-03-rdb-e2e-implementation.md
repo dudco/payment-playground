@@ -282,19 +282,19 @@ git commit -m "build: 앱 Dockerfile과 MySQL·PostgreSQL 프로필 Compose 스�
   - `object E2eHttp` — `fun get(path: String, customerId: String): HttpResponse<String>`, `fun post(path: String, customerId: String, body: String?, headers: Map<String, String> = emptyMap()): HttpResponse<String>`, `fun json(text: String): JsonNode`(Jackson 3).
   - `fun newCustomerId(): String` = `"e2e-${UUID.randomUUID()}"`.
 
-- [ ] **Step 1: Gradle 구성을 추가한다**
+- [x] **Step 1: Gradle 구성을 추가한다**
   - `sourceSets.create("e2eTest")`. 설정 `e2eTestImplementation`·`e2eTestRuntimeOnly`가 `testImplementation`·`testRuntimeOnly`를 상속한다. `src/main` 출력은 클래스패스에 넣지 않는다.
   - 의존성: `e2eTestImplementation("org.testcontainers:testcontainers")`, `("io.lettuce:lettuce-core")`, `("tools.jackson.module:jackson-module-kotlin")`, `e2eTestRuntimeOnly("com.mysql:mysql-connector-j")`, `("org.postgresql:postgresql")`.
   - `e2eTestMysql`, `e2eTestPostgresql`: `Test` 타입. `testClassesDirs`·`classpath`를 `e2eTest` 소스셋으로, `systemProperty("e2e.db", ...)`, `systemProperty("e2e.projectDir", rootDir.absolutePath)`, `systemProperty("junit.jupiter.displayname.generator.default", "io.github.dudco.paymentplayground.e2e.E2eDisplayNameGenerator")`, `dependsOn(tasks.bootJar)`, `ignoreFailures = true`, 실패 수를 `afterSuite`(루트 스위트)에서 공유 카운터에 더한다. `e2eTestPostgresql`은 `mustRunAfter(e2eTestMysql)`.
   - `e2eTest`: `group = "verification"`, 두 태스크에 의존, `doLast`에서 카운터가 0보다 크면 `GradleException("E2E 실패 N건")`. 이렇게 해서 한쪽이 실패해도 다른 쪽이 돌고, 결과는 실패로 끝난다.
 
-- [ ] **Step 2: 하네스를 쓴다**
+- [x] **Step 2: 하네스를 쓴다**
   - `E2eStack`: Testcontainers 2.x `ComposeContainer`에 `File(projectDir, "compose.yaml")` 하나만 지정(`compose.override.yaml`을 합치지 않음), 로컬 `docker compose` 사용, 이미지 빌드 허용, 환경 변수 `COMPOSE_PROFILES=<db.profile>`, `CART_TTL=10s`. `withExposedService(db.appService, 8080, Wait.forHttp("/products").forStatusCode(200).withStartupTimeout(Duration.ofMinutes(2)))`, `db.dbService`/`db.dbPort`, `redis`/6379. 볼륨까지 지우도록 설정하고, JVM 종료 훅에서 `stop()`한다. JDBC는 `db.jdbcUrl(host, port)`에 `payment`/`payment`, Redis는 Lettuce `RedisClient`.
   - `AppLogsOnFailure`: JUnit `TestWatcher`. `testFailed`에서 `E2eStack.appLogs()`(앱 서비스 컨테이너 로그)를 표준 오류로 출력한다.
   - `E2eDisplayNameGenerator`: `DisplayNameGenerator.Standard`를 상속해 클래스·메서드 표시 이름 앞에 `[mysql] `/`[postgresql] `을 붙인다.
   - 모든 E2E 테스트 클래스에 `@ExtendWith(AppLogsOnFailure::class)`.
 
-- [ ] **Step 3: E1을 쓴다** (`CartRedisE2eTest`)
+- [x] **Step 3: E1을 쓴다** (`CartRedisE2eTest`)
 
 ```kotlin
 @Test
@@ -314,7 +314,7 @@ fun `E1 장바구니 저장이 실제 Redis에 남는다`() {
 }
 ```
 
-- [ ] **Step 4: 컴파일을 확인한다**
+- [x] **Step 4: 컴파일을 확인한다**
 
 Run: `./gradlew compileE2eTestKotlin test`
 Expected: BUILD SUCCESSFUL. `./gradlew check --dry-run`에 `e2eTest`가 나오지 않는다.
@@ -324,7 +324,7 @@ Expected: BUILD SUCCESSFUL. `./gradlew check --dry-run`에 `e2eTest`가 나오�
 Run: `./gradlew e2eTest`
 Expected: `[mysql]`·`[postgresql]` 각각 E1 PASS. 끝난 뒤 `docker ps -a`·`docker volume ls`에 E2E가 만든 것이 없다. 로컬 개발 스택(`docker compose --profile mysql up -d`)을 띄운 채로 다시 돌려도 통과한다(포트 충돌 없음).
 
-- [ ] **Step 6: 커밋한다**
+- [x] **Step 6: 커밋한다**
 
 ```bash
 git add build.gradle.kts src/e2eTest
