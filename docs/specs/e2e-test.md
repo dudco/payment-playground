@@ -21,7 +21,7 @@ E2E는 단위 테스트로는 확인할 수 없는 것만 본다. 단위 테스�
 저장소 루트에 Compose 파일 두 개를 둔다.
 
 - `compose.yaml`: 서비스·자원·설정 정의. E2E와 이후 성능 측정이 이 파일 하나를 쓴다. 호스트 포트를 열지 않는다.
-- `compose.override.yaml`: 로컬 개발용으로 호스트 포트(앱 `8080`, MySQL `3306`, PostgreSQL `5432`, Redis `6379`)만 연다. `docker compose` 명령을 `-f` 없이 실행하면 자동으로 합쳐진다. E2E는 `compose.yaml`만 지정해 띄우므로 로컬 개발 스택과 포트가 겹치지 않는다.
+- `compose.override.yaml`: 로컬 개발용으로 `127.0.0.1`에 호스트 포트(앱 `8080`, MySQL `3306`, PostgreSQL `5432`, Redis `6379`)만 연다. `docker compose` 명령을 `-f` 없이 실행하면 자동으로 합쳐진다. E2E는 `compose.yaml`만 지정해 띄우므로 로컬 개발 스택과 포트가 겹치지 않는다.
 
 DB는 Compose 프로필로 고른다. 한 번에 한 프로필만 켠다.
 
@@ -73,7 +73,7 @@ E2E는 `CART_TTL=10s`로 스택을 띄운다(4장 하네스가 환경 변수로 
 | E1 | 장바구니 저장이 실제 Redis에 남는다 | `POST /cart`(`americano` 2, `cake` 1)가 `200`이고 `idempotencyKey`가 있다. Redis `cart:{customerId}`가 있고 TTL이 1–10초다. 값 JSON에 `idempotencyKey`·`lines`(`[{"productId":"americano","quantity":2},{"productId":"cake","quantity":1}]`)가 있고 `productName`·`price`가 없다 |
 | E2 | 주문이 두 저장소에 걸쳐 이어진다 | E1과 같은 장바구니를 저장한 고객이 그 키로 `POST /orders` → `201`, `Location: /orders/{orderId}`. Redis `cart:{customerId}`가 없다. DB `orders`에 그 키의 행 1개(`id`가 `orderId`, `status` `CREATED`, `created_at`이 응답 `createdAt`과 마이크로초까지 같은 시각), `order_lines`에 2행. `Location`으로 `GET`하면 `200`이고 본문이 주문 응답과 같다(`lines` 2개 포함) |
 | E3 | 장바구니가 TTL로 만료된다 | 장바구니 저장 후 Redis 키가 사라질 때까지 기다린다(최대 TTL + 5초, 0.5초 간격 확인). 사라진 뒤 `GET /cart`는 빈 장바구니(`idempotencyKey` `null`, `lines` `[]`, `totalAmount` 0, `expiresAt` `null`), 저장할 때 받은 키로 `POST /orders`는 `404 CART_NOT_FOUND` |
-| E4 | 마이그레이션 제약이 DB에서 동작한다 | JDBC로 직접 쓸 때 다음은 실패한다: 이미 있는 `idempotency_key`로 `orders` 저장, `quantity` 0·100, `line_amount ≠ unit_price × quantity`, 없는 `order_id`를 가리키는 `order_lines`, 허용하지 않는 `status`. 대소문자만 다른 `idempotency_key`는 저장된다(MySQL `utf8mb4_bin` 확인) |
+| E4 | 마이그레이션 제약이 DB에서 동작한다 | JDBC로 직접 쓸 때 다음은 실패한다: 이미 있는 `idempotency_key`로 `orders` 저장, `quantity` 0·100, `line_amount ≠ unit_price × quantity`, 없는 `order_id`를 가리키는 `order_lines`, 허용하지 않는 `status`(`UNKNOWN`, `created`). 대소문자만 다른 `idempotency_key`는 저장된다(MySQL `utf8mb4_bin` 확인) |
 
 E1과 E2는 각자 다른 고객 ID를 쓴다. E2는 Redis 확인과 주문 요청 사이가 TTL(10초)보다 짧아야 하므로 장바구니 저장 직후 바로 주문한다. E2의 `created_at` 비교는 두 DB의 시각 저장 방식(MySQL `datetime(6)` UTC, PostgreSQL `timestamptz`)이 같은 순간을 돌려주는지도 함께 확인한다. E2의 재조회는 `lines`를 트랜잭션 안에서 읽는지(지연 로딩)를 확인한다. 단위 테스트는 저장소를 대체하므로 이 둘을 볼 수 없다.
 

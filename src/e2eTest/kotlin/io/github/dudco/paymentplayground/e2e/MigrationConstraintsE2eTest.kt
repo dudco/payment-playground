@@ -68,6 +68,13 @@ class MigrationConstraintsE2eTest {
 	}
 
 	@Test
+	fun `E4 소문자 주문 상태는 저장할 수 없다`() = inRollback { c ->
+		c.insertOrder(status = "CREATED")
+
+		assertFailsWith<SQLException> { c.insertOrder(status = "created") }
+	}
+
+	@Test
 	fun `E4 대소문자만 다른 멱등키는 다른 키다`() = inRollback { c ->
 		val suffix = UUID.randomUUID()
 		c.insertOrder("E2E-Key-$suffix")

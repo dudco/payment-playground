@@ -73,7 +73,7 @@ Cart 생명주기:
 | `id` | 주문 식별자(UUID) | PK |
 | `idempotencyKey` | 원본 Cart의 멱등키 | unique, 필수 |
 | `customerId` | 고객 참조 식별자 | 필수 |
-| `status` | `CREATED`, `PAID` | 필수 |
+| `status` | `CREATED`, `PAID` | 필수, 대문자만 허용 |
 | `totalAmount` | 주문 총액 | 0 이상(`CHECK (total_amount >= 0)`) |
 | `createdAt` | 주문 생성 시각 | 필수 |
 | `updatedAt` | 마지막 상태 변경 시각 | 필수 |
@@ -99,7 +99,7 @@ Cart 생명주기:
 | `unitPrice` | 주문 시점 단가 | 0 이상 |
 | `lineAmount` | `quantity × unitPrice` | 서버 계산, `CHECK (line_amount = unit_price * quantity)` |
 
-저장 방식(`db/migration/{mysql,postgresql}/V1__create_orders.sql` 기준, [ADR-0008](adr/0008-mysql-and-postgresql-instead-of-sqlite.md)). 두 DB의 마이그레이션은 이 문서의 필드·제약을 같은 의미로 구현한다.
+저장 방식(`db/migration/{mysql,postgresql}/`의 V1·V2 기준, [ADR-0008](adr/0008-mysql-and-postgresql-instead-of-sqlite.md)). 두 DB의 마이그레이션은 이 문서의 필드·제약을 같은 의미로 구현한다.
 
 | 의미 | MySQL | PostgreSQL |
 | --- | --- | --- |

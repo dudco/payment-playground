@@ -2,12 +2,12 @@
 # E2E는 compose.yaml만 지정하므로 이 파일의 포트와 겹치지 않는다.
 services:
   app-mysql:
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
   app-postgresql:
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]
   mysql:
-    ports: ["3306:3306"]
+    ports: ["127.0.0.1:3306:3306"]
   postgres:
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
   redis:
-    ports: ["6379:6379"]
+    ports: ["127.0.0.1:6379:6379"]
