@@ -1,6 +1,6 @@
 # 주문·결제 플랫폼 학습 로드맵
 
-> 최종 갱신일 2026-12-22 · 현재 1단계 진행 중 · 기준 커밋 `main`의 `420d513`
+> 최종 갱신일 2026-12-22 · 1단계 완료 · 다음 작업은 [2단계 측정 환경 구축](#2-측정-환경-구축)
 
 Kotlin과 Spring Boot로 주문·결제 API를 구현하고, 단일 애플리케이션에서 Kubernetes 환경까지 같은 구매 흐름을 반복 측정한다. 목표는 **어떤 부하에서 어디가 먼저 느려지고, 변경 후 초당 몇 건의 구매를 정확하게 처리할 수 있는지** 실험 결과로 설명하는 것이다.
 
@@ -10,15 +10,15 @@ Kotlin과 Spring Boot로 주문·결제 API를 구현하고, 단일 애플리케
 | --- | --- |
 | 기본 API | [상품 조회](specs/product-api.md), [고객별 장바구니](specs/cart-api.md), [주문 생성·조회](specs/order-api.md) 구현. 장바구니는 Redis에 30분간 보관하고 주문은 MySQL 또는 PostgreSQL에 저장한다. |
 | 실행 및 검증 환경 | DB별 Flyway 마이그레이션과 Docker Compose 구성을 적용했다. [E2E 테스트](specs/e2e-test.md)로 두 DB에서 실제 HTTP 요청과 Redis·DB 저장 결과를 검증한다. |
-| 결제 | [결제수단별 Gateway](adr/0001-payment-gateway-by-method.md)와 [체크아웃 멱등키](adr/0007-checkout-idempotency-key.md) 사용 방향을 정했다. [결제 API](specs/payment-api.md)와 [Fake PG](specs/fake-pg.md) 초안을 작성했다. 검토와 구현은 남아 있다. |
+| 결제 | [결제 API](specs/payment-api.md)와 [Fake PG](specs/fake-pg.md)를 구현했다. 두 DB에서 승인·거절·재호출·금액 대조·본인 조회와 제약을 검증했다. |
 | 성능 실험 | 공통 부하 시나리오와 성능 기준선이 아직 없다. [PRD의 알려진 한계](prd.md#8-알려진-한계)를 동시성 실험의 출발점으로 삼는다. |
 
 ### 첫 성능 측정까지
 
 - [x] `feat/postgres-e2e`를 검토하고 `main`에 병합했다. 병합 후 단위 테스트 72건과 MySQL·PostgreSQL E2E 테스트 각 10건이 통과했다.
-- [ ] 루트 README의 주문 구현 현황과 실행 방법을 병합된 코드에 맞춘다.
-- [ ] [문서 가이드](README.md#새-기능을-추가하는-순서)에 따라 결제 명세와 [데이터 모델](data-model.md)을 확정하고 구현 계획을 검토한다.
-- [ ] Fake PG와 결제 생성·조회 API를 구현하고 두 DB에서 구매 흐름을 검증한다.
+- [x] 루트 README에 주문·결제 구현 현황과 실행 방법을 반영한다.
+- [x] [문서 가이드](README.md#새-기능을-추가하는-순서)에 따라 결제 명세와 [데이터 모델](data-model.md)을 확정하고 구현 계획을 검토한다.
+- [x] Fake PG와 결제 생성·조회 API를 구현하고 두 DB에서 구매 흐름을 검증한다.
 - [ ] k6 부하 스크립트와 Prometheus·Grafana 측정 환경을 준비한다.
 - [ ] 단일 앱에서 최초 측정 결과를 기록하고, 같은 주문에 대한 동시 결제를 재현한다.
 

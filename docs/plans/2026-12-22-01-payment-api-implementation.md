@@ -10,9 +10,9 @@
 
 **Spec:** [결제 API](../specs/payment-api.md), [Fake PG](../specs/fake-pg.md), [데이터 모델 7장](../data-model.md#7-payment-payments), [주문 API](../specs/order-api.md), [E2E 명세](../specs/e2e-test.md).
 
-> 상태: 검토용 초안 · 작성일: 2026-12-22 · 기준 커밋: `9d41f87` · 구현 전
+> 상태: 구현 완료 · 작성일: 2026-12-22 · 기준 커밋: `9d41f87`
 >
-> [문서 가이드](../README.md#새-기능을-추가하는-순서)에 따라 결제·Fake PG 명세와 이 계획을 함께 검토한 뒤 구현한다. 체크박스는 해당 작업을 실행하고 확인한 뒤에만 표시한다.
+> [문서 가이드](../README.md#새-기능을-추가하는-순서)에 따라 결제·Fake PG 명세와 이 계획을 함께 검토하고 각 작업의 검증 결과를 체크박스로 표시했다.
 
 ## Global Constraints
 
@@ -255,7 +255,7 @@ verifyNoInteractions(paymentService)
 
 **Interfaces** — `PaymentController.get(customerId: String, paymentId: String): PaymentResponse`는 Task 5의 `get`과 Task 6의 `PaymentResponse.from`을 재사용한다.
 
-- [ ] **RED** — `본인 결제 조회에는 고객 헤더만 필요하다`를 작성한다. 아래 `get`은 MockMvc 요청 빌더다. 고객 헤더 누락은 400, 잘못된 UUID·없는 결제·타인 결제는 같은 404 본문이다.
+- [x] **RED** — `본인 결제 조회에는 고객 헤더만 필요하다`를 작성한다. 아래 `get`은 MockMvc 요청 빌더다. 고객 헤더 누락은 400, 잘못된 UUID·없는 결제·타인 결제는 같은 404 본문이다.
 
 ```kotlin
 mockMvc.perform(get("/payments/$paymentId").header("X-Customer-ID", customer))
@@ -264,15 +264,15 @@ mockMvc.perform(get("/payments/$paymentId").header("X-Customer-ID", customer))
 	.andExpect(jsonPath("$.paymentId").value(paymentId))
 ```
 
-- [ ] **E5 완성** — `Location`으로 결제를 조회해 최초 응답과 JSON 전체를 비교한다. 주문 GET과 기존 키로 주문 POST도 원래 주문 ID와 `PAID`를 반환해야 한다. 이때 새 PG 이벤트가 생기지 않는다.
-- [ ] **E6** — 거절은 201과 `FAILED`, 주문은 `CREATED`다. 같은 키로 승인하면 새 ID와 `APPROVED`를 받는다. 두 ID로 각각 조회하고 PG 기록 및 DB에 거절 1건과 승인 1건이 남는지 확인한다.
-- [ ] **E7** — 다른 고객이 POST·GET할 때 404, 같은 고객의 두 주문에서 ID와 키를 엇갈리게 보내면 409다. 잘못된 금액까지 함께 보내 오류 순서를 확인한다. 승인과 거절 모두 타인 조회를 차단한다. 전후 DB와 PG 결과는 동일하다.
-- [ ] `./gradlew test --tests '*PaymentControllerTest'`에서 본인 조회가 404로 실패하는지 확인한다.
-- [ ] **GREEN** — `@CurrentCustomer`와 문자열 경로 변수를 받아 서비스에 전달한다. 필수 멱등키 헤더는 POST에만 둔다. `./gradlew test --tests '*PaymentControllerTest' e2eTest`로 새 조회와 E5–E9를 검증한다.
-- [ ] **회귀 검증** — `./gradlew clean build e2eTest`를 실행한다. `build/test-results/{test,e2eTestMysql,e2eTestPostgresql}`의 XML에서 실패·오류·건너뜀 0건, 두 DB 모두 E1–E9 실행을 확인한다. 테스트 수와 시나리오 수는 다르므로 이름까지 확인한다.
-- [ ] **문서 정리** — 검증된 동작만 반영한다. 루트 README에 주문·결제 경로와 Fake PG 지연 설정을 추가한다. 주문 명세에서 결제 후 재호출은 현재 상태를 반환한다고 명시한다. E2E 명세의 범위·시나리오·수용 조건을 E9까지 늘린다. PRD·데이터 모델·로드맵·문서 색인과 두 명세의 상태를 실제 검토·구현 결과에 맞춘다.
-- [ ] `git add "$M/payment/controller/PaymentController.kt" "$T/payment/controller/PaymentControllerTest.kt" "$E/PaymentFlowE2eTest.kt" README.md docs/README.md docs/prd.md docs/data-model.md docs/roadmap.md docs/specs/{order-api,e2e-test,payment-api,fake-pg}.md` 후 `git diff --cached --check`로 확인한다.
-- [ ] `git commit -m "feat: 본인 결제 조회와 두 DB의 구매 흐름 검증 완성"`
+- [x] **E5 완성** — `Location`으로 결제를 조회해 최초 응답과 JSON 전체를 비교한다. 주문 GET과 기존 키로 주문 POST도 원래 주문 ID와 `PAID`를 반환해야 한다. 이때 새 PG 이벤트가 생기지 않는다.
+- [x] **E6** — 거절은 201과 `FAILED`, 주문은 `CREATED`다. 같은 키로 승인하면 새 ID와 `APPROVED`를 받는다. 두 ID로 각각 조회하고 PG 기록 및 DB에 거절 1건과 승인 1건이 남는지 확인한다.
+- [x] **E7** — 다른 고객이 POST·GET할 때 404, 같은 고객의 두 주문에서 ID와 키를 엇갈리게 보내면 409다. 잘못된 금액까지 함께 보내 오류 순서를 확인한다. 승인과 거절 모두 타인 조회를 차단한다. 전후 DB와 PG 결과는 동일하다.
+- [x] `./gradlew test --tests '*PaymentControllerTest'`에서 본인 조회가 404로 실패하는지 확인한다.
+- [x] **GREEN** — `@CurrentCustomer`와 문자열 경로 변수를 받아 서비스에 전달한다. 필수 멱등키 헤더는 POST에만 둔다. `./gradlew test --tests '*PaymentControllerTest' e2eTest`로 새 조회와 E5–E9를 검증한다.
+- [x] **회귀 검증** — `./gradlew clean build e2eTest`를 실행한다. `build/test-results/{test,e2eTestMysql,e2eTestPostgresql}`의 XML에서 실패·오류·건너뜀 0건, 두 DB 모두 E1–E9 실행을 확인한다. 테스트 수와 시나리오 수는 다르므로 이름까지 확인한다.
+- [x] **문서 정리** — 검증된 동작만 반영한다. 루트 README에 주문·결제 경로와 Fake PG 지연 설정을 추가한다. 주문 명세에서 결제 후 재호출은 현재 상태를 반환한다고 명시한다. E2E 명세의 범위·시나리오·수용 조건을 E9까지 늘린다. PRD·데이터 모델·로드맵·문서 색인과 두 명세의 상태를 실제 검토·구현 결과에 맞춘다.
+- [x] `git add "$M/payment/controller/PaymentController.kt" "$T/payment/controller/PaymentControllerTest.kt" "$E/PaymentFlowE2eTest.kt" README.md docs/README.md docs/prd.md docs/data-model.md docs/roadmap.md docs/specs/{order-api,e2e-test,payment-api,fake-pg}.md` 후 `git diff --cached --check`로 확인한다.
+- [x] `git commit -m "feat: 본인 결제 조회와 두 DB의 구매 흐름 검증 완성"`
 
 ## 완료 판정
 

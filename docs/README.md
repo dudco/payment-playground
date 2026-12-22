@@ -69,9 +69,9 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [상품 조회 API 명세](specs/product-api.md)
 - [장바구니 API 명세](specs/cart-api.md)
 - [주문 API 명세](specs/order-api.md)
-- [결제 API 명세](specs/payment-api.md) (초안)
-- [온라인 카드 Fake PG 설계](specs/fake-pg.md) (초안)
-- [E2E 테스트 명세](specs/e2e-test.md) (초안)
+- [결제 API 명세](specs/payment-api.md)
+- [온라인 카드 Fake PG 설계](specs/fake-pg.md)
+- [E2E 테스트 명세](specs/e2e-test.md)
 
 ### `plans/`
 
@@ -87,7 +87,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [상품·장바구니 API 구현 계획](plans/2026-10-13-01-cart-api-implementation.md) (완료)
 - [주문 API 구현 계획](plans/2026-10-16-01-order-api-implementation.md) (완료)
 - [계층·파일 컨벤션 리팩터링 계획](plans/2026-10-16-02-layer-conventions-implementation.md) (완료)
-- [온라인 카드 전액 결제 API 구현 계획](plans/2026-12-22-01-payment-api-implementation.md) (검토용 초안)
+- [온라인 카드 전액 결제 API 구현 계획](plans/2026-12-22-01-payment-api-implementation.md) (완료)
 
 ## 새 기능을 추가하는 순서
 

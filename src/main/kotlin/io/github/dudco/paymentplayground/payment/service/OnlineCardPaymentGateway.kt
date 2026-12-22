@@ -7,6 +7,9 @@ fun interface OnlineCardPaymentGateway {
 	fun approve(command: OnlineCardApprovalCommand): PaymentApprovalResult
 }
 
+/** 현재 온라인 카드 요청에 허용하는 가상 토큰. */
+internal fun isFakePaymentToken(token: String) = token == "fake_approve" || token == "fake_decline"
+
 data class OnlineCardApprovalCommand(val orderId: UUID, val amount: Long, val paymentToken: String) {
 	override fun toString() = "OnlineCardApprovalCommand(orderId=$orderId, amount=$amount)"
 }

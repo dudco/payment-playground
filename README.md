@@ -8,7 +8,12 @@
 
 - `GET /products`, `GET /products/{productId}`: 코드에 고정된 Mock 상품 조회
 - `GET /cart`, `POST /cart`: 고객별 장바구니. 변경은 항상 전체 교체이고, 첫 저장 때 주문·결제까지 이어지는 체크아웃 멱등키를 발급한다 (`X-Customer-ID` 헤더, Redis + TTL 30분)
-- 주문·결제는 다음 스펙에서 추가한다.
+- [주문](docs/specs/order-api.md) `POST /orders`, `GET /orders/{orderId}`로 장바구니를 주문으로 저장하고 현재 상태를 조회한다.
+- [결제](docs/specs/payment-api.md) `POST /payments`, `GET /payments/{paymentId}`로 온라인 카드 전액 결제를 시도하고 승인·거절 기록을 조회한다.
+
+주문과 결제에는 같은 `X-Customer-ID`와 장바구니에서 받은 `Idempotency-Key`가 필요하다. 결제 본문에는 주문 응답의 `orderId`, `totalAmount`에 해당하는 `amount`, `method` 값 `ONLINE_CARD`, 가상 `paymentToken` 값 `fake_approve` 또는 `fake_decline`을 보낸다. 실제 카드 정보는 사용하지 않는다.
+
+거절과 승인 모두 새 시도라면 201이다. `status`가 `APPROVED`일 때만 주문이 `PAID`가 된다. 승인 후 같은 주문·키·금액으로 다시 요청하면 기존 승인을 200으로 돌려준다. 동시 요청은 아직 중복 승인될 수 있다.
 
 ## 기술 스택
 
@@ -44,6 +49,8 @@ PostgreSQL로 띄우려면 `docker compose --profile postgresql up -d postgres r
 ```bash
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/payment_playground ./gradlew bootRun
 ```
+
+[Fake PG](docs/specs/fake-pg.md)의 기본 지연은 0ms다. 500ms 지연을 실험하려면 `./gradlew bootRun --args='--payment-playground.fake-pg.delay=500ms'`로 실행한다. Compose 앱은 `FAKE_PG_DELAY=500ms docker compose --profile postgresql up -d --build`로 실행할 수 있다. PG 응답 대기 중에도 DB 트랜잭션을 유지한다.
 
 앱까지 컨테이너로 띄울 때는 먼저 jar를 만든다. `compose.override.yaml`이 앱 `8080`, MySQL `3306`, PostgreSQL `5432`, Redis `6379` 포트를 연다.
 

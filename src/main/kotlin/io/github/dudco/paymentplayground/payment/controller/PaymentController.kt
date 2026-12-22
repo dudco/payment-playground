@@ -4,6 +4,8 @@ import io.github.dudco.paymentplayground.customer.CurrentCustomer
 import io.github.dudco.paymentplayground.payment.service.PaymentService
 import io.github.dudco.paymentplayground.support.InvalidRequestException
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
@@ -31,4 +33,8 @@ class PaymentController(private val paymentService: PaymentService) {
 			ResponseEntity.ok(body)
 		}
 	}
+
+	@GetMapping("/{paymentId}")
+	fun get(@CurrentCustomer customerId: String, @PathVariable paymentId: String): PaymentResponse =
+		PaymentResponse.from(paymentService.get(customerId, paymentId))
 }

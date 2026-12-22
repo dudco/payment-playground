@@ -22,7 +22,7 @@ import java.util.UUID
 
 data class PaymentCommand(val orderId: UUID, val amount: Long, val method: String, val paymentToken: String) {
 	init {
-		if (amount < 0 || method != "ONLINE_CARD" || !FakeOnlineCardPaymentGateway.supports(paymentToken)) {
+		if (amount < 0 || method != "ONLINE_CARD" || !isFakePaymentToken(paymentToken)) {
 			throw InvalidRequestException("결제 요청이 올바르지 않습니다.")
 		}
 	}

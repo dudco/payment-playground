@@ -17,7 +17,7 @@
             ┆ idempotencyKey로 논리 연결 (FK 없음)
 
 [RDB]    Order 1 --- N OrderLine        ← 구현됨
-         Order 1 --- N Payment          ← 온라인 카드 전액 결제 초안
+         Order 1 --- N Payment          ← 온라인 카드 전액 결제 구현됨
 
 Future: Product 1 --- N Item
 ```
@@ -64,7 +64,7 @@ Cart 생명주기:
 3. 빈 목록 저장이나 TTL 만료로 키가 사라지면 멱등키도 사라진다.
 4. 주문 커밋 후 장바구니를 삭제한다. 체크아웃 키는 주문에 남는다([ADR-0007](adr/0007-checkout-idempotency-key.md)).
 
-> 4·5장은 [주문 API](specs/order-api.md#3-저장-모델) 기준이다. 현재 주문은 `CREATED`로 생성된다. `PAID` 전이와 7장의 `payments`는 [결제 API 초안](specs/payment-api.md)에 대한 제안이다. 8·9장은 이후 수단별 확장에 참고한다.
+> 4·5장은 [주문 API](specs/order-api.md#3-저장-모델) 기준이다. 현재 주문은 `CREATED`로 생성된다. `PAID` 전이와 7장의 `payments`는 [결제 API](specs/payment-api.md)를 따른다. 8·9장은 이후 수단별 확장에 참고한다.
 
 ## 4. Order (`orders`)
 
@@ -126,7 +126,7 @@ Cart 생명주기:
 
 ## 7. Payment (`payments`)
 
-> 온라인 카드 전액 결제 초안. 아직 마이그레이션과 엔티티는 없다. 구현 시 두 DB에 같은 버전의 Flyway 파일을 추가한다. 현재 다음 버전은 `V3__create_payments.sql`이다.
+> MySQL과 PostgreSQL에 각각 `V3__create_payments.sql`을 적용한다.
 
 결제 한 행은 PG의 결과가 확정된 한 번의 시도다. 주문 한 건에 거절 여러 건과 승인 최대 한 건을 허용한다. 체크아웃 키와 고객은 `orders`를 통해 확인한다. 결제에 키를 복사하지 않는다. 여러 시도를 기록할 수 있도록 `order_id`에 단독 UNIQUE를 걸지 않는다.
 
@@ -210,10 +210,8 @@ Cart 생명주기:
 
 ## 10. 인덱스와 무결성
 
-아래 결제 관련 제약은 7장의 초안에 속한다.
-
 - unique 제약: `orders.idempotency_key`, `(payments.method, payments.provider_transaction_id)`.
 - 조회 인덱스: `order_lines.order_id`, `payments.order_id`.
-- FK: `order_lines.order_id → orders.id`(DB가 강제). 주문과 라인은 한 트랜잭션에서 함께 저장한다.
+- FK: `order_lines.order_id → orders.id`, `payments.order_id → orders.id`(DB가 강제). 주문과 라인은 한 트랜잭션에서 함께 저장한다.
 - 금액과 수량은 애플리케이션 검증과 DB 제약(`CHECK`)을 함께 적용한다. 제약은 Flyway 마이그레이션 SQL에 정의한다.
 - "주문당 `APPROVED` 결제는 최대 하나"는 이 단계에서 애플리케이션 검사로만 보장한다. 동시 요청에서는 깨질 수 있다([PRD 8. 알려진 한계](prd.md#8-알려진-한계)).

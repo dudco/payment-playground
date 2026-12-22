@@ -1,6 +1,6 @@
 # 주문 API 명세
 
-> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-10-16 (2장 패키지와 책임을 [코드 컨벤션](../conventions.md)에 맞춤, 3장 저장 모델과 8장 테스트 방식을 [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)·[ADR-0009](../adr/0009-test-environments.md)에 맞춰 갱신·초안)
+> 상태: 승인됨 · 작성일: 2026-10-14 · 최종 갱신일: 2026-12-22
 
 > [PRD](../prd.md), [데이터 모델](../data-model.md), [장바구니 API 명세](cart-api.md), [ADR-0003](../adr/0003-cart-in-redis-with-ttl.md), [ADR-0004](../adr/0004-flyway-schema-migration.md), [ADR-0007](../adr/0007-checkout-idempotency-key.md)을 바탕으로 한 두 번째 기능 명세다. 트래픽이 거의 없는 환경을 전제로 하며, 동시성 제어는 넣지 않는다([PRD 8. 알려진 한계](../prd.md#8-알려진-한계)).
 
@@ -13,7 +13,7 @@
 
 주문은 장바구니에서만 만든다. 요청 본문으로 주문 라인을 받지 않는다. 주문의 상품·수량은 요청 시점에 Redis에 저장된 장바구니, 상품명·단가는 요청 시점의 `ProductRepository` 값으로 정해지고 이후 바뀌지 않는다(스냅샷).
 
-범위 밖: 결제(다음 스펙), 주문 취소, 주문 목록 조회, 재고 차감, 쿠폰·할인, 동시 요청 제어.
+범위 밖: 주문 취소, 주문 목록 조회, 재고 차감, 쿠폰·할인, 동시 요청 제어.
 
 > 경로: [ADR-0007](../adr/0007-checkout-idempotency-key.md)의 흐름 예시는 `POST /order`로 적혀 있지만, 주문은 고객별로 여러 건이 쌓이는 컬렉션이므로 `/products`, `/payments`와 같이 복수형 `/orders`를 쓴다. 고객당 하나뿐인 `/cart`만 단수형이다.
 
@@ -58,7 +58,7 @@ io.github.dudco.paymentplayground.order
 | `created_at` | 주문 생성 시각 | `NOT NULL` |
 | `updated_at` | 마지막 상태 변경 시각 | `NOT NULL` |
 
-- `PAID`는 이 스펙에서 쓰지 않는다. 결제 스펙에서 쓸 값을 미리 허용해 둔다. `CREATED → PAID` 전이 규칙은 결제 스펙에서 정한다.
+- [온라인 카드 결제](payment-api.md)가 승인되면 `CREATED → PAID`로 바꾸고 승인 시각을 `updated_at`에 기록한다. 거절은 상태와 시각을 바꾸지 않는다.
 - 생성 시 `updated_at = created_at`이다.
 
 ### 3.2 `order_lines`
@@ -122,7 +122,7 @@ Idempotency-Key: 6f1c2a52-6c0e-4c55-9a43-6a6f0f6a8f10
 
 1. `Idempotency-Key`가 없거나 공백이면 `400 VALIDATION_ERROR`. 앞뒤 공백은 제거한다. 형식(UUID 여부)은 검사하지 않는다. 서버가 발급하지 않은 키는 아래 3·4단계에서 장바구니 키와 맞지 않아 거절된다.
 2. `orders`에서 `idempotency_key`가 같은 주문을 찾는다.
-   - 있고 `customer_id`가 현재 고객이면 **재호출**로 본다. 새 주문을 만들지 않고 기존 주문을 `200 OK`로 반환한다. 이때 현재 고객의 장바구니가 같은 키를 가지고 있으면(이전 요청의 장바구니 삭제가 실패한 경우) 장바구니를 삭제한다. 현재 장바구니 내용이 주문과 달라도 기존 주문을 그대로 반환한다.
+   - 있고 `customer_id`가 현재 고객이면 **재호출**로 본다. 새 주문을 만들지 않고 기존 주문을 `200 OK`로 반환한다. 결제 승인 후에는 단건 조회와 재호출 모두 같은 주문 ID와 현재 상태 `PAID`를 반환한다. 이때 현재 고객의 장바구니가 같은 키를 가지고 있으면(이전 요청의 장바구니 삭제가 실패한 경우) 장바구니를 삭제한다. 현재 장바구니 내용이 주문과 달라도 기존 주문을 그대로 반환한다.
    - 있지만 다른 고객의 주문이면 `409 IDEMPOTENCY_KEY_MISMATCH`. 다른 고객 주문의 존재를 드러내지 않도록 아래 4단계와 같은 코드·메시지를 쓴다.
 3. 현재 고객의 장바구니를 읽는다. 없으면(비었거나 TTL 만료) `404 CART_NOT_FOUND`.
 4. 장바구니의 `idempotencyKey`가 요청 키와 다르면 `409 IDEMPOTENCY_KEY_MISMATCH`. 주문 화면에 머무는 동안 장바구니가 만료되었다가 다시 만들어진 경우 등이며, 클라이언트는 `GET /cart`로 새 키와 내용을 확인한 뒤 다시 요청한다.

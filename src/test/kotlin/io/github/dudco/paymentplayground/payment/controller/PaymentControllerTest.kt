@@ -4,6 +4,7 @@ import io.github.dudco.paymentplayground.customer.CustomerWebConfig
 import io.github.dudco.paymentplayground.customer.HeaderCurrentCustomerResolver
 import io.github.dudco.paymentplayground.order.domain.orderNotFound
 import io.github.dudco.paymentplayground.payment.domain.paymentAmountMismatch
+import io.github.dudco.paymentplayground.payment.domain.paymentNotFound
 import io.github.dudco.paymentplayground.payment.domain.paymentOrderMismatch
 import io.github.dudco.paymentplayground.payment.domain.paymentProcessingError
 import io.github.dudco.paymentplayground.payment.domain.paymentStateConflict
@@ -25,6 +26,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
@@ -141,6 +143,27 @@ class PaymentControllerTest(@Autowired private val mockMvc: MockMvc) {
 		assertSafe(CreatePaymentRequest(orderId.toString(), 15000, command.method, command.paymentToken).toString())
 		assertSafe(command.toString())
 		assertSafe(OnlineCardApprovalCommand(orderId, command.amount, command.paymentToken).toString())
+	}
+
+	@Test
+	fun `본인 결제 조회에는 고객 헤더만 필요하다`() {
+		`when`(paymentService.get("customer", paymentId)).thenReturn(approved)
+		mockMvc.perform(get("/payments/$paymentId").header("X-Customer-ID", "customer"))
+			.andExpect(status().isOk()).andExpect(header().doesNotExist("Location"))
+			.andExpect(content().json(approvedJson, JsonCompareMode.STRICT))
+		mockMvc.perform(get("/payments/$paymentId")).andExpect(status().isBadRequest())
+	}
+
+	@Test
+	fun `없는 결제와 타인 결제 및 잘못된 ID는 같은 404를 돌려준다`() {
+		for (id in listOf("bad-id", UUID.randomUUID().toString(), paymentId)) {
+			`when`(paymentService.get("other", id)).thenThrow(paymentNotFound())
+			mockMvc.perform(get("/payments/$id").header("X-Customer-ID", "other"))
+				.andExpect(status().isNotFound())
+				.andExpect(content().json(
+					"""{"code":"PAYMENT_NOT_FOUND","message":"결제를 찾을 수 없습니다."}""", JsonCompareMode.STRICT,
+				))
+		}
 	}
 
 	private fun assertSafe(text: String) {

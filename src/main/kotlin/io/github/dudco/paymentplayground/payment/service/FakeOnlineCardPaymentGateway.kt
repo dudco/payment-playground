@@ -23,7 +23,7 @@ class FakeOnlineCardPaymentGateway(
 	private val json = JsonMapper.builder().build()
 
 	override fun approve(command: OnlineCardApprovalCommand): PaymentApprovalResult {
-		require(supports(command.paymentToken))
+		require(isFakePaymentToken(command.paymentToken))
 		if (!properties.delay.isZero) {
 			try {
 				sleep(properties.delay)
@@ -49,9 +49,5 @@ class FakeOnlineCardPaymentGateway(
 		} else {
 			PaymentApprovalResult.Declined("CARD_DECLINED", "카드 승인이 거절되었습니다.")
 		}
-	}
-
-	companion object {
-		fun supports(token: String) = token == "fake_approve" || token == "fake_decline"
 	}
 }
