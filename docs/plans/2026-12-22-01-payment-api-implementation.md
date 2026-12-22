@@ -149,7 +149,7 @@ assertFailsWith<IllegalArgumentException> { Payment.approved(id, -1L, "pg-1", at
 
 **Interfaces** — [Fake PG 호출 경계](../specs/fake-pg.md#1-호출-경계)의 타입을 인터페이스 파일에 둔다. `OnlineCardPaymentGateway.approve(command: OnlineCardApprovalCommand): PaymentApprovalResult`의 결과는 `Approved`와 `Declined` 두 가지다. 입력은 `orderId: UUID, amount: Long, paymentToken: String`이다.
 
-- [ ] **RED** — `같은 주문을 두 번 승인하면 서로 다른 거래가 두 건 기록된다`에서 고정 시계, 대기 시간을 수집하는 함수, `payment.fakepg`에 연결한 테스트용 Logback `ListAppender`를 쓴다. 각 테스트 후 appender를 분리한다.
+- [x] **RED** — `같은 주문을 두 번 승인하면 서로 다른 거래가 두 건 기록된다`에서 고정 시계, 대기 시간을 수집하는 함수, `payment.fakepg`에 연결한 테스트용 Logback `ListAppender`를 쓴다. 각 테스트 후 appender를 분리한다.
 
 ```kotlin
 val first = assertIs<PaymentApprovalResult.Approved>(pg.approve(command))
@@ -160,13 +160,13 @@ assertEquals(2, appender.list.size)
 assertFalse(command.toString().contains("fake_approve"))
 ```
 
-- [ ] **RED** — `fake_decline`은 `Declined("CARD_DECLINED", "카드 승인이 거절되었습니다.")`와 거래 ID가 null인 로그 한 건을 남긴다. 잘못된 토큰은 호출 실패·기록 0건이다. 0ms는 대기 0회, 500ms 거절은 1회다. 대기 함수에서 `MutableClock.now`를 바꿔 대기 후에 시각을 읽는지 확인한다.
-- [ ] **RED** — 대기 중 `InterruptedException`을 주입한다. 인터럽트 플래그 복구, 예외 전파, 결과 로그 0건을 확인하고 테스트 스레드의 플래그를 `finally`에서 해제한다. 설정 바인딩은 작은 `ApplicationContextRunner`로 기본값과 `-1ms`, `bad` 기동 실패를 검증한다.
-- [ ] `./gradlew test --tests '*FakeOnlineCardPaymentGatewayTest'`에서 새 타입 부재로 실패하는지 확인한다.
-- [ ] **GREEN** — `@ConfigurationProperties("payment-playground.fake-pg")`의 `delay: Duration = Duration.ZERO`에 음수 방지 검사를 둔다. 기존 설정 스캔을 쓴다. 공통 앱 환경에 `PAYMENT_PLAYGROUND_FAKE_PG_DELAY: ${FAKE_PG_DELAY:-0ms}`를 추가해 서로 다른 지연으로 실행할 수 있게 한다.
-- [ ] 구현체에 `Clock`, 설정과 대기 함수 `(Duration) -> Unit`을 전달한다. Spring 생성자는 실제 대기를 연결하고 단위 테스트는 대기 함수를 대체한다. 직접 입력 검증 → 대기 → 시각·결과 결정 → 결과 로그 한 줄 → 반환 순서를 지킨다. 상태 조회, 중복 제거, 재시도는 하지 않는다.
-- [ ] JSON 로그 메시지의 키가 정확히 `orderId, amount, result, providerTransactionId, decidedAt`인지 파싱해 확인한다. 결과·시각은 반환값과 맞고 원문 토큰은 없어야 한다. `./gradlew test --tests '*FakeOnlineCardPaymentGatewayTest'`와 `FAKE_PG_DELAY=500ms docker compose --profile mysql config`로 테스트 통과와 설정 치환을 확인한다.
-- [ ] `git add "$M/payment/service/OnlineCardPaymentGateway.kt" "$M/payment/service/FakeOnlineCardPaymentGateway.kt" "$M/payment/service/FakePgProperties.kt" "$T/payment/service/FakeOnlineCardPaymentGatewayTest.kt" compose.yaml && git commit -m "feat: 승인과 거절을 독립 기록하는 온라인 카드 Fake PG 추가"`
+- [x] **RED** — `fake_decline`은 `Declined("CARD_DECLINED", "카드 승인이 거절되었습니다.")`와 거래 ID가 null인 로그 한 건을 남긴다. 잘못된 토큰은 호출 실패·기록 0건이다. 0ms는 대기 0회, 500ms 거절은 1회다. 대기 함수에서 `MutableClock.now`를 바꿔 대기 후에 시각을 읽는지 확인한다.
+- [x] **RED** — 대기 중 `InterruptedException`을 주입한다. 인터럽트 플래그 복구, 예외 전파, 결과 로그 0건을 확인하고 테스트 스레드의 플래그를 `finally`에서 해제한다. 설정 바인딩은 작은 `ApplicationContextRunner`로 기본값과 `-1ms`, `bad` 기동 실패를 검증한다.
+- [x] `./gradlew test --tests '*FakeOnlineCardPaymentGatewayTest'`에서 새 타입 부재로 실패하는지 확인한다.
+- [x] **GREEN** — `@ConfigurationProperties("payment-playground.fake-pg")`의 `delay: Duration = Duration.ZERO`에 음수 방지 검사를 둔다. 기존 설정 스캔을 쓴다. 공통 앱 환경에 `PAYMENT_PLAYGROUND_FAKE_PG_DELAY: ${FAKE_PG_DELAY:-0ms}`를 추가해 서로 다른 지연으로 실행할 수 있게 한다.
+- [x] 구현체에 `Clock`, 설정과 대기 함수 `(Duration) -> Unit`을 전달한다. Spring 생성자는 실제 대기를 연결하고 단위 테스트는 대기 함수를 대체한다. 직접 입력 검증 → 대기 → 시각·결과 결정 → 결과 로그 한 줄 → 반환 순서를 지킨다. 상태 조회, 중복 제거, 재시도는 하지 않는다.
+- [x] JSON 로그 메시지의 키가 정확히 `orderId, amount, result, providerTransactionId, decidedAt`인지 파싱해 확인한다. 결과·시각은 반환값과 맞고 원문 토큰은 없어야 한다. `./gradlew test --tests '*FakeOnlineCardPaymentGatewayTest'`와 `FAKE_PG_DELAY=500ms docker compose --profile mysql config`로 테스트 통과와 설정 치환을 확인한다.
+- [x] `git add "$M/payment/service/OnlineCardPaymentGateway.kt" "$M/payment/service/FakeOnlineCardPaymentGateway.kt" "$M/payment/service/FakePgProperties.kt" "$T/payment/service/FakeOnlineCardPaymentGatewayTest.kt" compose.yaml && git commit -m "feat: 승인과 거절을 독립 기록하는 온라인 카드 Fake PG 추가"`
 
 ### Task 5. 결제 서비스와 트랜잭션 경계
 
