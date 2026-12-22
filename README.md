@@ -84,6 +84,15 @@ python3 -B performance/pilot.py postgresql
 
 각 명령은 임시 스택에서 30초 워밍업 후 20초씩 구매 부하를 바꾼다. DB별로 하나씩 실행한다. 측정 후 임시 스택은 자동 정리하며 결과는 `performance/results/`에 남긴다. [실행 방법과 판정 기준](docs/specs/baseline.md)을 참고한다.
 
+### 단일 앱 정식 기준선 측정
+
+```bash
+python3 -B performance/baseline.py --dry-run
+python3 -B performance/baseline.py --smoke
+```
+
+첫 명령은 실행 계획만 출력하고 두 번째는 각 DB에서 20초씩 워밍업과 점검을 수행한다. [실행 조건과 결과 해석](docs/specs/baseline.md#정식-측정)을 확인한 뒤 `python3 -B performance/baseline.py`로 정식 측정을 시작한다. 기본 계획은 총 18회이며 부하 실행에만 72분이 걸린다.
+
 ## 문서 구조
 
 문서의 역할·갱신 시점·새 기능의 문서화 순서는 [문서 가이드](docs/README.md)를 확인합니다.

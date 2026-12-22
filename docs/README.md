@@ -73,7 +73,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [온라인 카드 Fake PG 설계](specs/fake-pg.md)
 - [E2E 테스트 명세](specs/e2e-test.md)
 - [구매 흐름 측정 환경](specs/performance.md)
-- [단일 앱 기준선 측정 규칙과 예비 실행 방법](specs/baseline.md)
+- [단일 앱 기준선 측정 규칙과 실행 방법](specs/baseline.md)
 
 ### `plans/`
 
@@ -92,6 +92,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [온라인 카드 전액 결제 API 구현 계획](plans/2026-12-22-01-payment-api-implementation.md) (완료)
 - [구매 흐름 측정 환경 구현 계획](plans/2026-12-22-02-performance-lab-implementation.md) (완료)
 - [단일 앱 예비 측정 실행 계획](plans/2026-12-23-01-baseline-implementation.md) (예비 측정 완료)
+- [S07 정식 기준선 자동화 구현 계획](plans/2026-12-23-02-formal-baseline-implementation.md) (도구 구현 완료)
 
 ### `experiments/`
 

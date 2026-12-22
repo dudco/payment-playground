@@ -8,6 +8,7 @@ import statistics
 import subprocess
 import time
 import uuid
+from contextlib import contextmanager
 
 import lab
 
@@ -22,22 +23,32 @@ def failures(row):
         reasons.append("arrival")
     if row["rate"] < row["target"] * .99:
         reasons.append("throughput")
-    if not row["audit"] or row["completed"] != row["started"]:
+    if (not row["audit"] or row["completed"] != row["started"] or
+            row["orders"] != row["started"] or row["http"] != 5 * row["started"]):
         reasons.append("integrity")
+    if row["check_failures"]:
+        reasons.append("checks")
     if row["exit_code"] and not reasons:
         reasons.append("k6")
     return reasons
 
 
-def cpu_samples(text):
+def container_samples(text, k6):
     # docker stats는 터미널 제어 문자와 같은 표본의 재출력도 포함한다.
-    values = [float(v) for v in re.findall(r"(\d+(?:\.\d+)?)%$", text, re.MULTILINE)]
-    if not values:
-        raise ValueError("k6 CPU 표본 없음")
+    values = {f"{role}_{metric}_pct": [] for role in ("k6", "db") for metric in ("cpu", "mem")}
+    text = re.sub(r"\x1b\[[0-9;]*[A-Z]", "", text)
+    for name, cpu, mem in re.findall(r"([\w.-]+)\s+([\d.]+)%\s+([\d.]+)%$", text, re.MULTILINE):
+        role = "k6" if name == k6 else "db"
+        values[f"{role}_cpu_pct"].append(float(cpu))
+        values[f"{role}_mem_pct"].append(float(mem))
+    if not all(values.values()):
+        raise ValueError("k6 또는 DB의 자원 표본 없음")
     return values
 
 
 QUERIES = {
+    "heap_mib": 'sum(jvm_memory_used_bytes{area="heap"}) / 1024 / 1024',
+    "gc_pause_ms_per_s": '1000 * sum(rate(jvm_gc_pause_seconds_sum[8s]))',
     "app_cpu_pct": "100 * process_cpu_usage",
     "active": "hikaricp_connections_active",
     "pending": "hikaricp_connections_pending",
@@ -62,20 +73,23 @@ def observe(start, end):
     return values
 
 
-def stage(compose, db, directory, rate, seconds):
+def stage(compose, db, directory, rate, seconds, vus=80):
     directory.mkdir()
     run_id = uuid.uuid4().hex
     name = f"k6-{run_id}"
     command = lab.k6_command(compose, directory, run_id, rate, seconds,
-                             "--name", name, "-e", "FIXED_VUS=80")
+                             "--name", name, "-e", f"FIXED_VUS={vus}")
     print(f"{db} {directory.name} · {rate}/s × {seconds}s", flush=True)
+    service = "mysql" if db == "mysql" else "postgres"
+    db_id = subprocess.check_output([*compose, "ps", "-q", service], text=True).strip()
+    stats_command = ["docker", "stats", "--format", "{{.Name}} {{.CPUPerc}} {{.MemPerc}}", name, db_id]
     start = int(time.time())
     with (directory / "k6.log").open("w") as log, subprocess.Popen(
         command, stdout=log, stderr=subprocess.STDOUT,
     ) as load:
         time.sleep(2)
         with (directory / "cpu.log").open("w") as cpu:
-            with subprocess.Popen(["docker", "stats", "--format", "{{.CPUPerc}}", name], stdout=cpu) as stats:
+            with subprocess.Popen(stats_command, stdout=cpu) as stats:
                 try:
                     code = load.wait()
                 finally:
@@ -85,10 +99,11 @@ def stage(compose, db, directory, rate, seconds):
     time.sleep(3)
     metrics = json.loads((directory / "summary.json").read_text())["metrics"]
     timing = metrics["purchase_duration"]
-    result = dict(target=rate, seconds=seconds, start=start, end=end, exit_code=code,
+    result = dict(run_id=run_id, vus=vus, target=rate, seconds=seconds, start=start, end=end, exit_code=code,
                   started=metrics["purchase_started"]["count"], completed=metrics["purchase_completed"]["count"],
                   rate=metrics["purchase_completed"]["rate"], drops=metrics["dropped_iterations"]["count"],
                   p50=timing["med"], p95=timing["p(95)"], p99=timing["p(99)"],
+                  orders=metrics["orders_created"]["count"], check_failures=metrics["checks"]["fails"],
                   http=metrics["http_reqs"]["count"], error_rate=metrics["http_req_failed"]["value"],
                   timeouts=metrics["request_timeouts"]["count"], audit=True)
     try:
@@ -97,7 +112,7 @@ def stage(compose, db, directory, rate, seconds):
         result.update(audit=False, audit_error=str(error))
     result["failures"] = failures(result)
     samples = observe(start, end)
-    samples["k6_cpu_pct"] = cpu_samples((directory / "cpu.log").read_text())
+    samples.update(container_samples((directory / "cpu.log").read_text(), name))
     (directory / "samples.json").write_text(json.dumps(samples, indent=2) + "\n")
     result["median"] = {k: statistics.median(v) for k, v in samples.items()}
     result["peak"] = {k: max(v) for k, v in samples.items()}
@@ -105,6 +120,25 @@ def stage(compose, db, directory, rate, seconds):
     print(f"p95 {result['p95']:.1f}ms · 완료 {result['rate']:.2f}/s · 미실행 {result['drops']} · "
           f"풀 대기 최대 {result['peak']['pending']} · {result['failures'] or '통과'}", flush=True)
     return result
+
+
+PG_DELAY = "100ms"
+COMPOSE_FILES = ["-f", "compose.yaml", "-f", "compose.performance.yaml", "-f", "compose.baseline.yaml"]
+
+
+@contextmanager
+def stack(project, db):
+    os.environ.update(PERF_DB=db, FAKE_PG_DELAY=PG_DELAY, CART_TTL="30m")
+    compose = ["docker", "compose", "-p", project, *COMPOSE_FILES, "--profile", db]
+    try:
+        subprocess.run([*compose, "up", "-d", "--build", "app-" + db, "prometheus",
+                        "sql-exporter", "grafana"], check=True)
+        address = subprocess.check_output([*compose, "port", "grafana", "3000"], text=True).strip()
+        lab.GRAFANA = "http://" + address
+        lab.ready()
+        yield compose
+    finally:
+        subprocess.run([*compose, "down", "-v"], check=True)
 
 
 def main():
@@ -115,20 +149,12 @@ def main():
     if any(r <= 0 for r in args.rates):
         parser.error("구매 시작률은 양수여야 한다.")
     os.chdir(lab.ROOT)
-    os.environ.update(PERF_DB=args.db, FAKE_PG_DELAY="100ms")
     project = "pilot-" + uuid.uuid4().hex[:12]
     path = lab.ROOT / "performance" / "results" / (project + "-" + args.db)
     path.mkdir(parents=True)
-    compose = ["docker", "compose", "-p", project, "-f", "compose.yaml", "-f", "compose.performance.yaml",
-               "-f", "compose.baseline.yaml", "--profile", args.db]
     print(path, flush=True)
     subprocess.run(["./gradlew", "bootJar"], check=True)
-    try:
-        subprocess.run([*compose, "up", "-d", "--build", "app-" + args.db, "prometheus",
-                        "sql-exporter", "grafana"], check=True)
-        address = subprocess.check_output([*compose, "port", "grafana", "3000"], text=True).strip()
-        lab.GRAFANA = "http://" + address
-        lab.ready()
+    with stack(project, args.db) as compose:
         warmup = stage(compose, args.db, path / "warmup", 10, 30)
         if not warmup["audit"] or warmup["exit_code"]:
             raise SystemExit("워밍업 검증 실패")
@@ -136,8 +162,6 @@ def main():
             result = stage(compose, args.db, path / f"{index:02}-{rate}", rate, 20)
             if not result["audit"] or result["error_rate"] or result["timeouts"]:
                 raise SystemExit("결제 또는 HTTP 오류로 측정 중단")
-    finally:
-        subprocess.run([*compose, "down", "-v"], check=True)
 
 
 if __name__ == "__main__":
