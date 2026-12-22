@@ -1,0 +1,23 @@
+target:
+  data_source_name: mysql://monitor:monitor@mysql:3306/performance_schema
+  collectors: [purchase]
+collectors:
+  - collector_name: purchase
+    metrics:
+      - metric_name: purchase_sql_total
+        type: counter
+        help: Aggregate executions and elapsed seconds of purchase queries.
+        value_label: measure
+        values: [calls, seconds]
+        query: |
+          SELECT COALESCE(SUM(COUNT_STAR), 0) AS calls, COALESCE(SUM(SUM_TIMER_WAIT), 0) / 1e12 AS seconds
+          FROM performance_schema.events_statements_summary_by_digest
+          WHERE SCHEMA_NAME = 'payment_playground'
+            AND DIGEST_TEXT REGEXP '^(SELECT|INSERT|UPDATE|DELETE).*(orders|order_lines|payments)'
+      - metric_name: purchase_lock_waiters
+        type: gauge
+        help: Current InnoDB row lock waits.
+        values: [waiters]
+        query: |
+          SELECT VARIABLE_VALUE AS waiters FROM performance_schema.global_status
+          WHERE VARIABLE_NAME = 'Innodb_row_lock_current_waits'

@@ -1,6 +1,6 @@
 # E2E 테스트 명세
 
-> 상태: 구현됨 · 작성일: 2026-10-16 · 최종 갱신일: 2026-12-22
+> 상태: 구현됨 · 작성일: 2026-10-16 · 최종 갱신일: 2026-12-23
 
 > [ADR-0008](../adr/0008-mysql-and-postgresql-instead-of-sqlite.md)(MySQL·PostgreSQL 두 DB 지원)과 [ADR-0009](../adr/0009-test-environments.md)(단위 테스트와 E2E 두 단계)를 바탕으로, 컨테이너로 띄운 앱에 실제 HTTP 요청을 보내 상품·장바구니·주문·결제 흐름을 확인하는 E2E 테스트를 정의한다. 지금까지 사람이 `bootRun`·`curl`·`redis-cli`로 하던 수동 확인을 대체한다.
 
@@ -18,9 +18,9 @@ E2E는 단위 테스트로는 확인할 수 없는 것만 본다. 단위 테스�
 
 ## 2. 실행 환경
 
-저장소 루트에 Compose 파일 두 개를 둔다.
+저장소 루트의 Compose 파일은 실행 목적에 따라 조합한다.
 
-- `compose.yaml`: 서비스·자원·설정 정의. E2E와 이후 성능 측정이 이 파일 하나를 쓴다. 호스트 포트를 열지 않는다.
+- `compose.yaml`: 서비스·자원·설정 정의. E2E는 이 파일만 사용하고 [측정 환경](performance.md)은 여기에 `compose.performance.yaml`을 합친다. 호스트 포트를 열지 않는다.
 - `compose.override.yaml`: 로컬 개발용으로 `127.0.0.1`에 호스트 포트(앱 `8080`, MySQL `3306`, PostgreSQL `5432`, Redis `6379`)만 연다. `docker compose` 명령을 `-f` 없이 실행하면 자동으로 합쳐진다. E2E는 `compose.yaml`만 지정해 띄우므로 로컬 개발 스택과 포트가 겹치지 않는다.
 
 DB는 Compose 프로필로 고른다. 한 번에 한 프로필만 켠다.
@@ -83,6 +83,8 @@ E2E는 `CART_TTL=10s`로 스택을 띄운다(4장 하네스가 환경 변수로 
 결제 흐름에서는 앱 컨테이너의 `payment.fakepg` 로그에서 JSON을 추출해 주문 ID로 구분한다. 로그 수집 실패는 호출 0건으로 처리하지 않는다.
 
 E1과 E2는 각자 다른 고객 ID를 쓴다. E2는 Redis 확인과 주문 요청 사이가 TTL(10초)보다 짧아야 하므로 장바구니 저장 직후 바로 주문한다. E2의 `created_at` 비교는 두 DB의 시각 저장 방식(MySQL `datetime(6)` UTC, PostgreSQL `timestamptz`)이 같은 순간을 돌려주는지도 함께 확인한다. E2의 재조회는 `lines`를 트랜잭션 안에서 읽는지(지연 로딩)를 확인한다. 단위 테스트는 저장소를 대체하므로 이 둘을 볼 수 없다.
+
+기본 프로필에서는 `/actuator`, `/actuator/health`, `/actuator/prometheus` 요청이 모두 404인지 확인한다.
 
 ## 6. 수용 조건
 

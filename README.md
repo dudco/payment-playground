@@ -63,6 +63,18 @@ docker compose --profile postgresql down -v
 
 앱이 뜰 때 Flyway가 접속한 DB의 마이그레이션 폴더를 자동 적용한다. Redis 주소는 `REDIS_HOST`, `REDIS_PORT`, 장바구니 TTL은 `PAYMENT_PLAYGROUND_CART_TTL`(기본 `30m`)로 바꾼다.
 
+## 구매 부하와 서버 지표 확인
+
+Java 21, Docker Compose v2, Python 3.10 이상으로 [S07 구매 흐름](docs/specs/performance.md)을 실행한다. k6가 기본 20초 동안 초당 구매 5건을 시작한다. 실행 후 출력된 Grafana 링크에서 구매 지연과 같은 시각의 CPU, DB 커넥션, SQL·Redis 지연을 확인한다.
+
+```bash
+python3 performance/lab.py mysql
+# 관찰을 마치면 측정용 스택과 임시 볼륨 삭제
+python3 performance/lab.py mysql --down
+```
+
+PostgreSQL은 두 명령의 `mysql`을 `postgresql`로 바꾼다. 두 환경이 3000·9090 포트를 함께 사용하므로 하나씩 실행한다. 실행별 결과는 `performance/results/`에 저장된다.
+
 ## 문서 구조
 
 문서의 역할·갱신 시점·새 기능의 문서화 순서는 [문서 가이드](docs/README.md)를 확인합니다.

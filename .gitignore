@@ -41,3 +41,7 @@ out/
 
 # Local Redis dump
 dump.rdb
+
+# 로컬 측정 결과
+/performance/results/
+/performance/__pycache__/

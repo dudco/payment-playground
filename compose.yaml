@@ -1,4 +1,4 @@
-# 앱·DB·Redis 정의. E2E와 성능 측정이 이 파일을 그대로 쓴다(docs/specs/e2e-test.md 2장).
+# 앱·DB·Redis 정의. E2E와 성능 측정이 이 파일을 공통으로 쓴다(docs/specs/e2e-test.md 2장).
 # 호스트 포트는 열지 않는다. 로컬 개발용 포트는 compose.override.yaml에 있다.
 # DB는 프로필로 고른다: --profile mysql 또는 --profile postgresql (한 번에 하나만).
 # 앱 이미지는 ./gradlew bootJar 후에 빌드한다.
