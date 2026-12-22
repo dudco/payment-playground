@@ -103,6 +103,13 @@ class MigrationConstraintsE2eTest {
 	}
 
 	@Test
+	fun `E8 탭과 줄바꿈만 있는 거래 ID나 거절 정보는 저장할 수 없다`() {
+		assertInvalidChange("APPROVED", "provider_transaction_id = '\t'")
+		assertInvalidChange("FAILED", "failure_code = ' \t'")
+		assertInvalidChange("FAILED", "failure_message = '\n\t '")
+	}
+
+	@Test
 	fun `E8 수단과 금액 및 승인 결과의 필드 조합을 강제한다`() {
 		listOf(
 			"method = 'POINT'", "method = 'online_card'", "status = 'approved'", "status = 'UNKNOWN'",

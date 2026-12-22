@@ -126,7 +126,7 @@ Cart 생명주기:
 
 ## 7. Payment (`payments`)
 
-> MySQL과 PostgreSQL에 각각 `V3__create_payments.sql`을 적용한다.
+> MySQL과 PostgreSQL에 각각 `V3__create_payments.sql`로 결제 테이블을 만들고 `V4__reject_blank_payment_details.sql`로 공백 검사를 강화한다.
 
 결제 한 행은 PG의 결과가 확정된 한 번의 시도다. 주문 한 건에 거절 여러 건과 승인 최대 한 건을 허용한다. 체크아웃 키와 고객은 `orders`를 통해 확인한다. 결제에 키를 복사하지 않는다. 여러 시도를 기록할 수 있도록 `order_id`에 단독 UNIQUE를 걸지 않는다.
 
@@ -144,7 +144,7 @@ Cart 생명주기:
 | `created_at` | 시도 결과 저장 시각 | NOT NULL |
 
 - UUID·금액·시각은 5장과 같은 타입을 쓴다. 시각은 UTC 마이크로초까지 저장한다. MySQL 문자열 길이는 수단·상태 20자, 거래 ID·거절 코드 64자, 거절 문구 255자다. PostgreSQL은 `text`를 쓴다.
-- DB가 `CHECK`로 결과 조합을 검증한다. `APPROVED`는 거래 ID·승인 시각이 있고 거절 두 필드가 모두 NULL이다. `FAILED`는 거절 두 필드가 있고 승인 두 필드가 모두 NULL이다. 필수 문자열은 공백을 허용하지 않는다.
+- DB가 `CHECK`로 결과 조합을 검증한다. `APPROVED`는 거래 ID·승인 시각이 있고 거절 두 필드가 모두 NULL이다. `FAILED`는 거절 두 필드가 있고 승인 두 필드가 모두 NULL이다. 필수 문자열은 비어 있거나 스페이스·탭·줄바꿈 등 공백 문자로만 구성될 수 없다.
 - MySQL의 수단·상태·거래 ID는 대소문자를 구분한다. `UNIQUE (method, provider_transaction_id)`는 같은 거래 ID의 중복 저장을 막는다. 거절 시 거래 ID는 NULL이므로 여러 거절을 남길 수 있다.
 - 서비스는 기존 승인 반환이나 PG 호출에 앞서 요청의 `amount`와 주문의 `totalAmount`를 대조한다. 다르면 결제 행을 만들지 않는다. 일치하면 주문 총액을 승인 및 저장 금액으로 사용한다. 승인 저장과 주문의 `CREATED → PAID` 변경은 같은 트랜잭션에 참여한다. PG의 명시적 거절은 주문의 상태·시각을 바꾸지 않는다.
 - 결과 행은 수정하지 않는다. 검증 실패나 PG 결과 불명은 `FAILED`로 저장하지 않는다. 이번 단계에서는 `updated_at`, 카드 승인번호, `metadata`, PG 토큰을 저장하지 않는다.
