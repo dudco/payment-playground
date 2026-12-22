@@ -226,8 +226,8 @@ assertEquals("FAILED", service.get(customer, firstDecline.payment.paymentId).sta
 
 **Interfaces** — Task 5의 `create`를 호출한다. `PaymentController.create(customerId: String, idempotencyKey: String, request: CreatePaymentRequest): ResponseEntity<PaymentResponse>`, `PaymentResponse.from(result: PaymentResult): PaymentResponse`를 제공한다.
 
-- [ ] **RED** — E5·E9를 먼저 작성한다. `newCustomerId()`, `E2eHttp`, `CART_BODY`로 아메리카노 2개와 케이크 1개를 주문한다. 주문 응답에서 키와 ID를 가져오고 총액 15,000원을 확인한다. `./gradlew e2eTestMysql --tests '*PaymentFlowE2eTest'`에서 POST 결제 경로가 없어 201 검사가 실패하는지 본다.
-- [ ] **RED** — `OrderControllerTest`와 같은 `@WebMvcTest`, 고객 resolver 설정, `@MockitoBean`을 사용한다. `금액은 JSON 정수만 허용한다`에서 아래 값을 본문에 JSON 리터럴 그대로 넣는다.
+- [x] **RED** — E5·E9를 먼저 작성한다. `newCustomerId()`, `E2eHttp`, `CART_BODY`로 아메리카노 2개와 케이크 1개를 주문한다. 주문 응답에서 키와 ID를 가져오고 총액 15,000원을 확인한다. `./gradlew e2eTestMysql --tests '*PaymentFlowE2eTest'`에서 POST 결제 경로가 없어 201 검사가 실패하는지 본다.
+- [x] **RED** — `OrderControllerTest`와 같은 `@WebMvcTest`, 고객 resolver 설정, `@MockitoBean`을 사용한다. `금액은 JSON 정수만 허용한다`에서 아래 값을 본문에 JSON 리터럴 그대로 넣는다.
 
 ```kotlin
 for (raw in listOf("null", "-1", "\"15000\"", "15000.0", "9223372036854775808", "true")) {
@@ -237,14 +237,14 @@ for (raw in listOf("null", "-1", "\"15000\"", "15000.0", "9223372036854775808", 
 verifyNoInteractions(paymentService)
 ```
 
-- [ ] **RED** — 헤더 누락·공백, 필수 필드 누락, 미정의 필드, 잘못된 JSON·UUID·수단·토큰은 400이다. 유효한 요청에서는 헤더 앞뒤 공백을 제거하고 숫자 0과 `Long.MAX_VALUE`를 서비스까지 그대로 전달한다. 승인 재호출도 검증을 건너뛰지 않는다. `./gradlew test --tests '*PaymentControllerTest'`로 새 컨트롤러 부재를 확인한다.
-- [ ] **GREEN** — `CreatePaymentRequest(orderId: String, amount: Long, method: String, paymentToken: String)`에만 Jackson 트리 기반 검증을 적용한다. 예를 들어 요청 전용 `@JsonCreator(mode = DELEGATING)` 팩토리에서 키 집합, 문자열 타입, 정수 노드와 Long 범위, 허용 토큰 두 가지를 확인한다. UUID는 표준 하이픈 형식까지 확인한다. 전역 변환 옵션을 바꾸지 않는다.
-- [ ] 검증한 요청을 `PaymentCommand`로 변환한다. 승인·거절 신규 생성은 201과 `Location: /payments/{paymentId}`, 기존 승인은 200이며 Location이 없다. [명세의 두 응답](../specs/payment-api.md#4-결제-결과와-재호출)과 필드 집합 및 명시적 null까지 비교한다. 404·409·422·500은 공통 오류 본문으로 확인한다.
-- [ ] 정상·거절·형식 오류·500 응답 및 캡처한 애플리케이션 로그에 가상 토큰과 잘못된 입력 표식이 없는지 검증한다. 요청과 두 Command의 `toString()`도 확인한다. 필수 필드 이름을 제외하고 거부한 값을 메시지에 넣지 않는다.
-- [ ] **E5** — 최초 승인과 같은 키 재호출의 ID·금액·시각을 비교한다. JDBC로 `payments` 승인 1건과 주문 `PAID`를 확인한다. `E2eStack.appLogs()`에서 `payment.fakepg` 로그의 JSON 부분만 파싱하고 해당 주문 ID로 필터링해 승인 한 건의 거래 ID·금액·시각을 DB와 대조한다. 로그 수집 실패는 0건으로 간주하지 않는다.
-- [ ] **E9** — 미결제 → 거절 → 승인 순서에서 각 상태마다 14,999원·15,001원을 요청한다. 422와 `PAYMENT_AMOUNT_MISMATCH`, PG 이벤트 수·DB 행 수·주문 상태·`updated_at` 불변을 확인한다. 마지막 15,000원 재호출은 200과 기존 결제 ID다.
-- [ ] `./gradlew test --tests '*PaymentControllerTest' e2eTest`로 양쪽 DB와 MVC 테스트를 확인한다. E2E 보조 함수는 이 테스트 파일 안에 두고 `E2eDb.uuidParam()`·`readInstant()`를 재사용한다.
-- [ ] `git add "$M/payment/controller/PaymentApi.kt" "$M/payment/controller/PaymentController.kt" "$T/payment/controller/PaymentControllerTest.kt" "$E/PaymentFlowE2eTest.kt" && git commit -m "feat: 온라인 카드 결제 요청과 금액 불일치 검증 추가"`
+- [x] **RED** — 헤더 누락·공백, 필수 필드 누락, 미정의 필드, 잘못된 JSON·UUID·수단·토큰은 400이다. 유효한 요청에서는 헤더 앞뒤 공백을 제거하고 숫자 0과 `Long.MAX_VALUE`를 서비스까지 그대로 전달한다. 승인 재호출도 검증을 건너뛰지 않는다. `./gradlew test --tests '*PaymentControllerTest'`로 새 컨트롤러 부재를 확인한다.
+- [x] **GREEN** — `CreatePaymentRequest(orderId: String, amount: Long, method: String, paymentToken: String)`에만 Jackson 트리 기반 검증을 적용한다. 예를 들어 요청 전용 `@JsonCreator(mode = DELEGATING)` 팩토리에서 키 집합, 문자열 타입, 정수 노드와 Long 범위, 허용 토큰 두 가지를 확인한다. UUID는 표준 하이픈 형식까지 확인한다. 전역 변환 옵션을 바꾸지 않는다.
+- [x] 검증한 요청을 `PaymentCommand`로 변환한다. 승인·거절 신규 생성은 201과 `Location: /payments/{paymentId}`, 기존 승인은 200이며 Location이 없다. [명세의 두 응답](../specs/payment-api.md#4-결제-결과와-재호출)과 필드 집합 및 명시적 null까지 비교한다. 404·409·422·500은 공통 오류 본문으로 확인한다.
+- [x] 정상·거절·형식 오류·500 응답 및 캡처한 애플리케이션 로그에 가상 토큰과 잘못된 입력 표식이 없는지 검증한다. 요청과 두 Command의 `toString()`도 확인한다. 필수 필드 이름을 제외하고 거부한 값을 메시지에 넣지 않는다.
+- [x] **E5** — 최초 승인과 같은 키 재호출의 ID·금액·시각을 비교한다. JDBC로 `payments` 승인 1건과 주문 `PAID`를 확인한다. `E2eStack.appLogs()`에서 `payment.fakepg` 로그의 JSON 부분만 파싱하고 해당 주문 ID로 필터링해 승인 한 건의 거래 ID·금액·시각을 DB와 대조한다. 로그 수집 실패는 0건으로 간주하지 않는다.
+- [x] **E9** — 미결제 → 거절 → 승인 순서에서 각 상태마다 14,999원·15,001원을 요청한다. 422와 `PAYMENT_AMOUNT_MISMATCH`, PG 이벤트 수·DB 행 수·주문 상태·`updated_at` 불변을 확인한다. 마지막 15,000원 재호출은 200과 기존 결제 ID다.
+- [x] `./gradlew test --tests '*PaymentControllerTest' e2eTest`로 양쪽 DB와 MVC 테스트를 확인한다. E2E 보조 함수는 이 테스트 파일 안에 두고 `E2eDb.uuidParam()`·`readInstant()`를 재사용한다.
+- [x] `git add "$M/payment/controller/PaymentApi.kt" "$M/payment/controller/PaymentController.kt" "$T/payment/controller/PaymentControllerTest.kt" "$E/PaymentFlowE2eTest.kt" && git commit -m "feat: 온라인 카드 결제 요청과 금액 불일치 검증 추가"`
 
 ### Task 7. GET /payments/{paymentId} 및 구매 흐름 검증
 
