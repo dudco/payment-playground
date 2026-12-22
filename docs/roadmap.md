@@ -11,7 +11,7 @@ Kotlin과 Spring Boot로 주문·결제 API를 구현하고, 단일 애플리케
 | 기본 API | [상품 조회](specs/product-api.md), [고객별 장바구니](specs/cart-api.md), [주문 생성·조회](specs/order-api.md) 구현. 장바구니는 Redis에 30분간 보관하고 주문은 MySQL 또는 PostgreSQL에 저장한다. |
 | 실행 및 검증 환경 | DB별 Flyway 마이그레이션과 Docker Compose 구성을 적용했다. [E2E 테스트](specs/e2e-test.md)로 두 DB에서 실제 HTTP 요청과 Redis·DB 저장 결과를 검증한다. |
 | 결제 | [결제 API](specs/payment-api.md)와 [Fake PG](specs/fake-pg.md)를 구현했다. 두 DB에서 승인·거절·재호출·금액 대조·본인 조회와 제약을 검증했다. |
-| 성능 실험 | [S07 측정 환경](specs/performance.md)으로 두 DB에서 클라이언트와 서버 지표를 대조했다. 단일 앱의 성능 기준선은 아직 측정하지 않았다. [PRD의 알려진 한계](prd.md#8-알려진-한계)를 동시성 실험의 출발점으로 삼는다. |
+| 성능 실험 | [S07 측정 환경](specs/performance.md)으로 두 DB의 [클라이언트와 서버 지표를 대조했다](experiments/000-measurement-smoke.md). 단일 앱의 성능 기준선은 아직 측정하지 않았다. [PRD의 알려진 한계](prd.md#8-알려진-한계)를 동시성 실험의 출발점으로 삼는다. |
 
 ### 첫 성능 측정까지
 
