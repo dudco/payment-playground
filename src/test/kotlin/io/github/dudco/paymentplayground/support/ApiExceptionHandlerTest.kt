@@ -96,9 +96,20 @@ class ApiExceptionHandlerTest(@Autowired private val mockMvc: MockMvc) {
 			.andExpect(jsonPath("$.message").value("요청이 올바르지 않습니다."))
 	}
 
+	@Test
+	fun `처리 결과가 불명확하면 500과 고정 오류를 반환한다`() {
+		mockMvc.perform(get("/probe/processing"))
+			.andExpect(status().isInternalServerError())
+			.andExpect(jsonPath("$.code").value("PROBE_PROCESSING"))
+			.andExpect(jsonPath("$.message").value("결과를 확인할 수 없습니다."))
+	}
+
 	@RestController
 	@RequestMapping("/probe")
 	class ProbeController {
+
+		@GetMapping("/processing")
+		fun processing(): String = throw ProcessingException("PROBE_PROCESSING", "결과를 확인할 수 없습니다.")
 
 		@GetMapping("/not-found")
 		fun notFound(): String = throw NotFoundException("PROBE_NOT_FOUND", "대상이 없습니다.")

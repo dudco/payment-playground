@@ -22,3 +22,6 @@ class ConflictException(code: String, message: String) : DomainException(code, m
 
 /** 형식은 맞지만 비즈니스 규칙에 어긋난다. `422`로 응답한다. */
 class UnprocessableException(code: String, message: String) : DomainException(code, message)
+
+/** 결과를 확정할 수 없는 처리 오류. 사용자에게 공개 가능한 고정 문구만 받는다. */
+class ProcessingException(code: String, message: String) : DomainException(code, message)

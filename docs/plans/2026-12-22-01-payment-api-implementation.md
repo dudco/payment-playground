@@ -184,8 +184,8 @@ fun get(customerId: String, paymentId: String): PaymentResult
 
 `PaymentCommand(orderId: UUID, amount: Long, method: String, paymentToken: String)`는 토큰을 출력하지 않는다. `CreatePaymentResult(payment: PaymentResult, created: Boolean)`에서 `created`는 새 행을 만들었는지 나타낸다. `PaymentResult`는 [응답 필드 10개](../specs/payment-api.md#4-결제-결과와-재호출)를 UUID 문자열, 상태·수단 문자열, `Long`, `Instant` 및 nullable 결과 필드로 제공한다.
 
-- [ ] **RED** — `InMemoryOrderRepository`와 같은 방식으로 결제 저장소 대역을 만든다. `save`에서 UUID를 부여하며 `saved`, ID·주문별 조회, 저장 실패 주입을 제공한다. 기존 `OrderServiceTest`의 조립 방식을 재사용해 실제 주문 서비스와 대역 저장소를 연결한다.
-- [ ] **RED** — `거절 두 번 후 승인과 재호출을 구분한다`에서 같은 키와 15,000원 주문으로 거절 2회 → 승인 → 거절 토큰으로 재호출한다. 거절 후에는 주문의 `updatedAt`이 달라지지 않아야 한다.
+- [x] **RED** — `InMemoryOrderRepository`와 같은 방식으로 결제 저장소 대역을 만든다. `save`에서 UUID를 부여하며 `saved`, ID·주문별 조회, 저장 실패 주입을 제공한다. 기존 `OrderServiceTest`의 조립 방식을 재사용해 실제 주문 서비스와 대역 저장소를 연결한다.
+- [x] **RED** — `거절 두 번 후 승인과 재호출을 구분한다`에서 같은 키와 15,000원 주문으로 거절 2회 → 승인 → 거절 토큰으로 재호출한다. 거절 후에는 주문의 `updatedAt`이 달라지지 않아야 한다.
 
 ```kotlin
 assertEquals(listOf("FAILED", "FAILED", "APPROVED"), payments.saved.map { it.status.name })
@@ -198,7 +198,7 @@ assertTrue(gatewayCalls.all { it.amount == 15000L })
 assertEquals("FAILED", service.get(customer, firstDecline.payment.paymentId).status)
 ```
 
-- [ ] **RED** — 아래 각 행에 대해 예외의 `code` 또는 반환 ID, 호출 전후 PG 호출 수·결제 행 수·주문 상태와 시각을 비교한다. 모든 행에서 추가 호출과 변경은 0건이다.
+- [x] **RED** — 아래 각 행에 대해 예외의 `code` 또는 반환 ID, 호출 전후 PG 호출 수·결제 행 수·주문 상태와 시각을 비교한다. 모든 행에서 추가 호출과 변경은 0건이다.
 
 | 입력 또는 저장 상태 | 기대 결과 |
 | --- | --- |
@@ -209,14 +209,14 @@ assertEquals("FAILED", service.get(customer, firstDecline.payment.paymentId).sta
 | 타인의 승인·거절 ID, 없는 ID, UUID 형식 오류로 조회 | `PAYMENT_NOT_FOUND` |
 | 본인 승인·거절 ID로 조회 | 해당 시도의 ID와 원래 결과 |
 
-- [ ] **RED** — `승인 직후 저장 실패는 거절이 아니다`에서 실제 Fake PG와 저장 실패 대역을 조합한다. 승인 로그 1건, 저장 시도 1회, 추가 승인·거절 0건과 `PAYMENT_PROCESSING_ERROR`를 확인한다. 별도 테스트에서 Gateway 예외, 트랜잭션 관리자의 `commit` 예외도 주입한다. `NoOpTransactionManager`로 실제 DB 롤백을 입증했다고 판단하지 않는다.
-- [ ] **RED** — `ApiExceptionHandlerTest`의 기존 probe에 새 공통 처리 오류를 던지는 경로를 추가한다. `status().isInternalServerError()`와 고정된 코드·문구만 응답하는지 검사한다. `./gradlew test --tests '*PaymentServiceTest' --tests '*ApiExceptionHandlerTest'`에서 미구현 타입 또는 매핑 실패를 확인한다.
-- [ ] **GREEN** — `support`에는 범용 `ProcessingException(code: String, message: String)`과 500 매핑만 추가한다. `PaymentErrors.kt`의 오류 함수에서 표의 코드를 기존 404·409·422 타입과 새 500 타입에 연결한다. 주문을 찾지 못하면 기존 `orderNotFound()`를 쓴다. 주문 패키지의 키 불일치 문구는 장바구니용이므로 결제에는 [명세 6장](../specs/payment-api.md#6-단건-조회와-오류)의 문구를 쓴다.
-- [ ] **GREEN** — `create`의 단일 `TransactionTemplate.execute` 안에서 키로 주문 조회 → 소유자 → 주문 ID → 금액 → 승인 목록 순서로 검사한다. `PAID`이며 정확한 금액의 승인 한 건이면 기존 결과를 반환한다. `CREATED`이고 승인 0건이면 주문 총액으로 PG를 한 번 호출한다. 나머지는 충돌이다.
-- [ ] 승인 시 `Payment.approved` 저장과 `OrderService.markPaid(orderId, approvedAt)`를 수행한다. 거절은 `Payment.failed`만 저장한다. `get`은 UUID 파싱 후 결제와 연결된 주문의 고객을 검사한다. 결과 변환은 트랜잭션 안에서 끝낸다.
-- [ ] 두 경로에서 서비스가 트랜잭션 실행 바깥에서 오류를 변환해 커밋 예외까지 처리한다. 기존 `DomainException`은 그대로 전파한다. PG 예외와 DB·트랜잭션 오류는 `PAYMENT_PROCESSING_ERROR`와 고정 문구 `결제 처리 결과를 확인할 수 없습니다.`로 변환한다. 원본 예외 메시지나 명령 객체를 출력하지 않는다.
-- [ ] 같은 테스트 명령으로 통과를 확인하고 예외 경로에서 자동 재호출이나 `FAILED` 저장이 없는지 재검토한다.
-- [ ] `git add "$M/payment/service/PaymentService.kt" "$M/payment/domain/PaymentErrors.kt" "$M/support/DomainExceptions.kt" "$M/support/ApiExceptionHandler.kt" "$T/payment/service/PaymentServiceTest.kt" "$T/payment/repository/InMemoryPaymentRepository.kt" "$T/support/ApiExceptionHandlerTest.kt" && git commit -m "feat: 주문 금액 검증과 결제 승인·거절·재조회 처리"`
+- [x] **RED** — `승인 직후 저장 실패는 거절이 아니다`에서 실제 Fake PG와 저장 실패 대역을 조합한다. 승인 로그 1건, 저장 시도 1회, 추가 승인·거절 0건과 `PAYMENT_PROCESSING_ERROR`를 확인한다. 별도 테스트에서 Gateway 예외, 트랜잭션 관리자의 `commit` 예외도 주입한다. `NoOpTransactionManager`로 실제 DB 롤백을 입증했다고 판단하지 않는다.
+- [x] **RED** — `ApiExceptionHandlerTest`의 기존 probe에 새 공통 처리 오류를 던지는 경로를 추가한다. `status().isInternalServerError()`와 고정된 코드·문구만 응답하는지 검사한다. `./gradlew test --tests '*PaymentServiceTest' --tests '*ApiExceptionHandlerTest'`에서 미구현 타입 또는 매핑 실패를 확인한다.
+- [x] **GREEN** — `support`에는 범용 `ProcessingException(code: String, message: String)`과 500 매핑만 추가한다. `PaymentErrors.kt`의 오류 함수에서 표의 코드를 기존 404·409·422 타입과 새 500 타입에 연결한다. 주문을 찾지 못하면 기존 `orderNotFound()`를 쓴다. 주문 패키지의 키 불일치 문구는 장바구니용이므로 결제에는 [명세 6장](../specs/payment-api.md#6-단건-조회와-오류)의 문구를 쓴다.
+- [x] **GREEN** — `create`의 단일 `TransactionTemplate.execute` 안에서 키로 주문 조회 → 소유자 → 주문 ID → 금액 → 승인 목록 순서로 검사한다. `PAID`이며 정확한 금액의 승인 한 건이면 기존 결과를 반환한다. `CREATED`이고 승인 0건이면 주문 총액으로 PG를 한 번 호출한다. 나머지는 충돌이다.
+- [x] 승인 시 `Payment.approved` 저장과 `OrderService.markPaid(orderId, approvedAt)`를 수행한다. 거절은 `Payment.failed`만 저장한다. `get`은 UUID 파싱 후 결제와 연결된 주문의 고객을 검사한다. 결과 변환은 트랜잭션 안에서 끝낸다.
+- [x] 두 경로에서 서비스가 트랜잭션 실행 바깥에서 오류를 변환해 커밋 예외까지 처리한다. 기존 `DomainException`은 그대로 전파한다. PG 예외와 DB·트랜잭션 오류는 `PAYMENT_PROCESSING_ERROR`와 고정 문구 `결제 처리 결과를 확인할 수 없습니다.`로 변환한다. 원본 예외 메시지나 명령 객체를 출력하지 않는다.
+- [x] 같은 테스트 명령으로 통과를 확인하고 예외 경로에서 자동 재호출이나 `FAILED` 저장이 없는지 재검토한다.
+- [x] `git add "$M/payment/service/PaymentService.kt" "$M/payment/domain/PaymentErrors.kt" "$M/support/DomainExceptions.kt" "$M/support/ApiExceptionHandler.kt" "$T/payment/service/PaymentServiceTest.kt" "$T/payment/repository/InMemoryPaymentRepository.kt" "$T/support/ApiExceptionHandlerTest.kt" && git commit -m "feat: 주문 금액 검증과 결제 승인·거절·재조회 처리"`
 
 ### Task 6. POST /payments 및 E5·E9
 

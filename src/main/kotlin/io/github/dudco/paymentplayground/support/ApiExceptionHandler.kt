@@ -20,6 +20,7 @@ class ApiExceptionHandler {
 	@ExceptionHandler(DomainException::class)
 	fun handleDomain(e: DomainException): ResponseEntity<ApiErrorResponse> {
 		val status = when (e) {
+			is ProcessingException -> HttpStatus.INTERNAL_SERVER_ERROR
 			is InvalidRequestException -> HttpStatus.BAD_REQUEST
 			is NotFoundException -> HttpStatus.NOT_FOUND
 			is ConflictException -> HttpStatus.CONFLICT
