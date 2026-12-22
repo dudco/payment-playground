@@ -121,7 +121,7 @@ fun approved(orderId: UUID, amount: Long, providerTransactionId: String, approve
 fun failed(orderId: UUID, amount: Long, failureCode: String, failureMessage: String, now: Instant): Payment
 ```
 
-- [ ] **RED** — `승인과 거절은 서로 다른 필드만 가진다`에서 두 결과의 금액, 상태, 시각, 반대편 필드의 null을 검증한다.
+- [x] **RED** — `승인과 거절은 서로 다른 필드만 가진다`에서 두 결과의 금액, 상태, 시각, 반대편 필드의 null을 검증한다.
 
 ```kotlin
 val paid = Payment.approved(id, 15000L, "pg-1", at, at)
@@ -134,11 +134,11 @@ assertNull(failed.approvedAt)
 assertFailsWith<IllegalArgumentException> { Payment.approved(id, -1L, "pg-1", at, at) }
 ```
 
-- [ ] `./gradlew test --tests '*PaymentTest'`에서 타입 부재로 실패하는지 확인한다. 빈 거래 ID와 공백뿐인 거절 코드·문구도 각각 실패 케이스로 둔다.
-- [ ] **GREEN** — `Payment`는 생성 경로를 팩토리로 제한하고 두 시각을 마이크로초로 자른다. `Order`처럼 UUID 생성 전략과 문자열 enum 매핑(`@JdbcTypeCode(SqlTypes.VARCHAR)`)을 적용한다. 주문은 `orderId: UUID`로 참조한다. 토큰과 멱등키 열은 없다.
-- [ ] `PaymentRepository : JpaRepository<Payment, UUID>`에 `findAllByOrderIdAndStatus(orderId: UUID, status: PaymentStatus): List<Payment>`를 추가한다. 승인 여러 건을 단건 조회 예외로 숨기지 않는다.
-- [ ] `./gradlew test --tests '*PaymentTest' e2eTest`로 도메인 테스트와 두 DB의 Hibernate 스키마 검증을 확인한다.
-- [ ] `git add "$M/payment/domain/Payment.kt" "$M/payment/repository/PaymentRepository.kt" "$T/payment/domain/PaymentTest.kt" && git commit -m "feat: 결제 결과 모델과 승인 내역 조회 추가"`
+- [x] `./gradlew test --tests '*PaymentTest'`에서 타입 부재로 실패하는지 확인한다. 빈 거래 ID와 공백뿐인 거절 코드·문구도 각각 실패 케이스로 둔다.
+- [x] **GREEN** — `Payment`는 생성 경로를 팩토리로 제한하고 두 시각을 마이크로초로 자른다. `Order`처럼 UUID 생성 전략과 문자열 enum 매핑(`@JdbcTypeCode(SqlTypes.VARCHAR)`)을 적용한다. 주문은 `orderId: UUID`로 참조한다. 토큰과 멱등키 열은 없다.
+- [x] `PaymentRepository : JpaRepository<Payment, UUID>`에 `findAllByOrderIdAndStatus(orderId: UUID, status: PaymentStatus): List<Payment>`를 추가한다. 승인 여러 건을 단건 조회 예외로 숨기지 않는다.
+- [x] `./gradlew test --tests '*PaymentTest' e2eTest`로 도메인 테스트와 두 DB의 Hibernate 스키마 검증을 확인한다.
+- [x] `git add "$M/payment/domain/Payment.kt" "$M/payment/repository/PaymentRepository.kt" "$T/payment/domain/PaymentTest.kt" && git commit -m "feat: 결제 결과 모델과 승인 내역 조회 추가"`
 
 ### Task 4. 온라인 카드 Fake PG
 
