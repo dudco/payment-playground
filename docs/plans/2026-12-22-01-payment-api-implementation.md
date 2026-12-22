@@ -92,7 +92,7 @@ assertEquals(at.truncatedTo(ChronoUnit.MICROS), order.updatedAt)
 
 **Interfaces** — 기존 `inRollback`, `Connection.insertOrder`, `E2eDb.uuidParam()`, `newUuid()`, `now()`를 재사용한다. 두 DB에 [결제 열 10개와 제약](../data-model.md#7-payment-payments)을 같은 의미로 만든다.
 
-- [ ] **RED** — `E8 같은 주문에 여러 거절을 남기고 중복 거래는 차단한다`에서 정상 INSERT와 실패 INSERT를 같은 트랜잭션에서 순서대로 실행한다. 테스트 안에 `Connection.insertPayment(orderId: String, status: String, transactionId: String?, amount: Long = 0L)`를 두고 나머지 필드는 상태에 맞춘다.
+- [x] **RED** — `E8 같은 주문에 여러 거절을 남기고 중복 거래는 차단한다`에서 정상 INSERT와 실패 INSERT를 같은 트랜잭션에서 순서대로 실행한다. 테스트 안에 `Connection.insertPayment(orderId: String, status: String, transactionId: String?, amount: Long = 0L)`를 두고 나머지 필드는 상태에 맞춘다.
 
 ```kotlin
 val id = c.insertOrder()
@@ -101,12 +101,12 @@ c.insertPayment(id, "APPROVED", "pg-1")
 assertFailsWith<SQLException> { c.insertPayment(id, "APPROVED", "pg-1") }
 ```
 
-- [ ] **RED** — E8의 각 위반을 새 `inRollback`에서 정상 행과 비교한다. 없는 주문 FK, 음수, 미지원·소문자 수단과 상태, 승인 거래 ID·시각 누락, 거절 코드·문구 누락, 공백 문자열, 승인과 거절 필드 혼재를 한 열씩 바꾼다. 거래 ID `pg-A`와 `pg-a`는 서로 다른 주문에서 모두 허용한다. 실패 구문은 항상 마지막에 둔다.
-- [ ] `./gradlew e2eTest`에서 두 DB 모두 정상 대조군 INSERT가 테이블 부재로 실패하는지 확인한다. SQL 문법이나 환경 오류와 구분한다.
-- [ ] **GREEN** — UUID는 MySQL `BINARY(16)` / PostgreSQL `uuid`, 시각은 `DATETIME(6)` / `timestamptz`, 금액은 `BIGINT`다. MySQL 수단·상태·거래 ID에는 `utf8mb4_0900_bin`을 지정한다. FK, `order_id` 인덱스, `UNIQUE(method, provider_transaction_id)`를 둔다. `order_id` 단독 UNIQUE는 두지 않는다.
-- [ ] 결과 조합은 테이블 수준 CHECK로 묶는다. 필수 값은 `IS NOT NULL`과 공백 검사를 함께 적용하고 반대쪽 필드는 `IS NULL`로 검증한다. 주문 총액과의 대조는 Task 5가 담당한다.
-- [ ] `./gradlew e2eTest`를 다시 실행해 E1–E4와 E8이 양쪽에서 통과하는지 확인한다.
-- [ ] `git add "$D/mysql/V3__create_payments.sql" "$D/postgresql/V3__create_payments.sql" "$E/MigrationConstraintsE2eTest.kt" && git commit -m "feat: 두 DB에 결제 테이블과 무결성 테스트 추가"`
+- [x] **RED** — E8의 각 위반을 새 `inRollback`에서 정상 행과 비교한다. 없는 주문 FK, 음수, 미지원·소문자 수단과 상태, 승인 거래 ID·시각 누락, 거절 코드·문구 누락, 공백 문자열, 승인과 거절 필드 혼재를 한 열씩 바꾼다. 거래 ID `pg-A`와 `pg-a`는 서로 다른 주문에서 모두 허용한다. 실패 구문은 항상 마지막에 둔다.
+- [x] `./gradlew e2eTest`에서 두 DB 모두 정상 대조군 INSERT가 테이블 부재로 실패하는지 확인한다. SQL 문법이나 환경 오류와 구분한다.
+- [x] **GREEN** — UUID는 MySQL `BINARY(16)` / PostgreSQL `uuid`, 시각은 `DATETIME(6)` / `timestamptz`, 금액은 `BIGINT`다. MySQL 수단·상태·거래 ID에는 `utf8mb4_0900_bin`을 지정한다. FK, `order_id` 인덱스, `UNIQUE(method, provider_transaction_id)`를 둔다. `order_id` 단독 UNIQUE는 두지 않는다.
+- [x] 결과 조합은 테이블 수준 CHECK로 묶는다. 필수 값은 `IS NOT NULL`과 공백 검사를 함께 적용하고 반대쪽 필드는 `IS NULL`로 검증한다. 주문 총액과의 대조는 Task 5가 담당한다.
+- [x] `./gradlew e2eTest`를 다시 실행해 E1–E4와 E8이 양쪽에서 통과하는지 확인한다.
+- [x] `git add "$D/mysql/V3__create_payments.sql" "$D/postgresql/V3__create_payments.sql" "$E/MigrationConstraintsE2eTest.kt" && git commit -m "feat: 두 DB에 결제 테이블과 무결성 테스트 추가"`
 
 ### Task 3. 결제 결과 모델과 저장소
 
