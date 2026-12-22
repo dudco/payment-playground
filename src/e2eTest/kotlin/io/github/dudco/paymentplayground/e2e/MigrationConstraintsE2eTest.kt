@@ -8,7 +8,7 @@ import java.util.UUID
 import kotlin.test.assertFailsWith
 
 /**
- * 마이그레이션이 만든 제약이 그 DB에서 실제로 동작하는지 앱을 거치지 않고 JDBC로 직접 확인한다 (E2E 명세 5장 E4).
+ * 마이그레이션이 만든 제약이 그 DB에서 실제로 동작하는지 앱을 거치지 않고 JDBC로 직접 확인한다 (E2E 명세 5장 E4·E8).
  *
  * 경우마다 새 트랜잭션에서 실행하고 항상 롤백해 행을 남기지 않는다. PostgreSQL은 문장이 실패하면 그 트랜잭션의
  * 다음 문장도 실패하므로, 실패를 기대하는 문장은 항상 블록의 마지막에 둔다. 같은 블록의 정상 행(대조군)이
@@ -79,6 +79,69 @@ class MigrationConstraintsE2eTest {
 		val suffix = UUID.randomUUID()
 		c.insertOrder("E2E-Key-$suffix")
 		c.insertOrder("e2e-key-$suffix")
+	}
+
+	@Test
+	fun `E8 같은 주문에 여러 거절을 남기고 중복 거래는 차단한다`() = inRollback { c ->
+		val id = c.insertOrder()
+		repeat(2) { c.insertPayment(id, "FAILED", null) }
+		c.insertPayment(id, "APPROVED", "pg-1")
+		val other = c.insertOrder()
+		assertFailsWith<SQLException> { c.insertPayment(other, "APPROVED", "pg-1") }
+	}
+
+	@Test
+	fun `E8 거래 ID는 대소문자를 구분한다`() = inRollback { c ->
+		c.insertPayment(c.insertOrder(), "APPROVED", "pg-A")
+		c.insertPayment(c.insertOrder(), "APPROVED", "pg-a")
+	}
+
+	@Test
+	fun `E8 결제는 존재하는 주문만 참조한다`() = inRollback { c ->
+		c.insertPayment(c.insertOrder(), "FAILED", null)
+		assertFailsWith<SQLException> { c.insertPayment(UUID.randomUUID().toString(), "FAILED", null) }
+	}
+
+	@Test
+	fun `E8 수단과 금액 및 승인 결과의 필드 조합을 강제한다`() {
+		listOf(
+			"method = 'POINT'", "method = 'online_card'", "status = 'approved'", "status = 'UNKNOWN'",
+			"amount = -1", "provider_transaction_id = NULL", "provider_transaction_id = '  '",
+			"approved_at = NULL", "failure_code = 'DECLINED'", "failure_message = '거절'",
+		).forEach { assertInvalidChange("APPROVED", it) }
+		listOf(
+			"status = 'failed'", "failure_code = NULL", "failure_message = NULL",
+			"failure_code = ' '", "failure_message = ' '", "provider_transaction_id = 'unexpected'",
+			"approved_at = ${db.now()}",
+		).forEach { assertInvalidChange("FAILED", it) }
+	}
+
+	/** 테스트가 정한 한 열만 변경해 어느 제약이 동작하는지 확인한다. */
+	private fun assertInvalidChange(status: String, assignment: String) = inRollback { c ->
+		val orderId = c.insertOrder()
+		c.insertPayment(orderId, status, if (status == "APPROVED") "pg-2" else null)
+		c.prepareStatement("UPDATE payments SET $assignment WHERE order_id = ${db.uuidParam()}").use { ps ->
+			ps.setString(1, orderId)
+			assertFailsWith<SQLException>(assignment) { ps.executeUpdate() }
+		}
+	}
+
+	private fun Connection.insertPayment(orderId: String, status: String, transactionId: String?, amount: Long = 0L) {
+		val approved = status == "APPROVED"
+		val approvedAt = if (approved) db.now() else "NULL"
+		prepareStatement(
+			"INSERT INTO payments (id, order_id, method, status, amount, provider_transaction_id, approved_at, " +
+				"failure_code, failure_message, created_at) VALUES (${db.newUuid()}, ${db.uuidParam()}, " +
+				"'ONLINE_CARD', ?, ?, ?, $approvedAt, ?, ?, ${db.now()})",
+		).use { ps ->
+			ps.setString(1, orderId)
+			ps.setString(2, status)
+			ps.setLong(3, amount)
+			ps.setString(4, transactionId)
+			ps.setString(5, if (approved) null else "CARD_DECLINED")
+			ps.setString(6, if (approved) null else "거절")
+			ps.executeUpdate()
+		}
 	}
 
 	private fun inRollback(block: (Connection) -> Unit) = E2eStack.jdbc { c ->
