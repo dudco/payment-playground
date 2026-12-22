@@ -98,6 +98,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 
 - [000. 구매 흐름 측정 환경 점검](experiments/000-measurement-smoke.md)
 - [001. 단일 앱 S07 예비 측정](experiments/001-s07-pilot.md)
+- [002. 단일 앱 S07 정식 기준선과 워밍업](experiments/002-s07-baseline.md)
 
 ## 새 기능을 추가하는 순서
 

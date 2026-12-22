@@ -1,0 +1,2010 @@
+{
+  "plan": {
+    "dry_run": false,
+    "smoke": false,
+    "vus": 200,
+    "warmup": 60,
+    "seconds": 180,
+    "cases": [
+      {
+        "db": "mysql",
+        "target": 90,
+        "repeat": 1
+      },
+      {
+        "db": "postgresql",
+        "target": 90,
+        "repeat": 1
+      },
+      {
+        "db": "mysql",
+        "target": 95,
+        "repeat": 1
+      },
+      {
+        "db": "postgresql",
+        "target": 95,
+        "repeat": 1
+      },
+      {
+        "db": "mysql",
+        "target": 100,
+        "repeat": 1
+      },
+      {
+        "db": "postgresql",
+        "target": 100,
+        "repeat": 1
+      },
+      {
+        "db": "mysql",
+        "target": 90,
+        "repeat": 2
+      },
+      {
+        "db": "postgresql",
+        "target": 90,
+        "repeat": 2
+      },
+      {
+        "db": "mysql",
+        "target": 95,
+        "repeat": 2
+      },
+      {
+        "db": "postgresql",
+        "target": 95,
+        "repeat": 2
+      },
+      {
+        "db": "mysql",
+        "target": 100,
+        "repeat": 2
+      },
+      {
+        "db": "postgresql",
+        "target": 100,
+        "repeat": 2
+      },
+      {
+        "db": "mysql",
+        "target": 90,
+        "repeat": 3
+      },
+      {
+        "db": "postgresql",
+        "target": 90,
+        "repeat": 3
+      },
+      {
+        "db": "mysql",
+        "target": 95,
+        "repeat": 3
+      },
+      {
+        "db": "postgresql",
+        "target": 95,
+        "repeat": 3
+      },
+      {
+        "db": "mysql",
+        "target": 100,
+        "repeat": 3
+      },
+      {
+        "db": "postgresql",
+        "target": 100,
+        "repeat": 3
+      }
+    ],
+    "environment": {
+      "services": {
+        "app-mysql": {
+          "image": "payment-playground-lab:local",
+          "cpus": 2,
+          "mem_limit": "1073741824"
+        },
+        "app-postgresql": {
+          "image": "payment-playground-lab:local",
+          "cpus": 2,
+          "mem_limit": "1073741824"
+        },
+        "grafana": {
+          "image": "grafana/grafana:12.3.1"
+        },
+        "k6": {
+          "image": "grafana/k6:1.5.0"
+        },
+        "mysql": {
+          "image": "mysql:8.4.11",
+          "cpus": 2,
+          "mem_limit": "1073741824"
+        },
+        "postgres": {
+          "image": "postgres:18.6",
+          "cpus": 2,
+          "mem_limit": "1073741824"
+        },
+        "prometheus": {
+          "image": "prom/prometheus:v3.5.1"
+        },
+        "redis": {
+          "image": "redis:7.4.11",
+          "cpus": 1,
+          "mem_limit": "268435456"
+        },
+        "sql-exporter": {
+          "image": "burningalchemist/sql_exporter:0.18.0"
+        }
+      },
+      "pg_delay": "100ms",
+      "pool_size": "10",
+      "commit": "773ab8fc15ede3a7b9f5d711590eb3f1152b69e6",
+      "dirty": false,
+      "host": "macOS-15.5-arm64-arm-64bit",
+      "python": "3.12.8",
+      "java": "openjdk version \"21.0.6\" 2025-01-21 LTS\nOpenJDK Runtime Environment Corretto-21.0.6.7.1 (build 21.0.6+7-LTS)\nOpenJDK 64-Bit Server VM Corretto-21.0.6.7.1 (build 21.0.6+7-LTS, mixed mode, sharing)",
+      "compose": "Docker Compose version v2.33.1-desktop.1",
+      "docker": "Docker Desktop aarch64 CPU=10 RAM=8218034176 28.0.1"
+    }
+  },
+  "start": 1797964646,
+  "end": 1797969330,
+  "baseline": {
+    "mysql": 95,
+    "postgresql": 95
+  },
+  "runs": [
+    {
+      "db": "mysql",
+      "target": 90,
+      "repeat": 1,
+      "start": 1797964725,
+      "end": 1797964906,
+      "started": 16200,
+      "completed": 16200,
+      "http": 81000,
+      "orders": 16200,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 89.98665858199804,
+      "p50": 105,
+      "p95": 117,
+      "p99": 178,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797964661,
+        "end": 1797964722,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 206.976196,
+        "gc_pause_ms_per_s": 0.333444,
+        "app_cpu_pct": 8.0,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.002551,
+        "hold_ms": 25.476852,
+        "sql_ms": 0.040648,
+        "redis_ms": 0.047317,
+        "k6_cpu_pct": 7.17,
+        "k6_mem_pct": 1.09,
+        "db_cpu_pct": 12.67,
+        "db_mem_pct": 48.43
+      },
+      "peak": {
+        "heap_mib": 358.131805,
+        "gc_pause_ms_per_s": 2.166667,
+        "app_cpu_pct": 31.0,
+        "active": 10.0,
+        "pending": 9.0,
+        "threads": 19.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 8.792173,
+        "hold_ms": 26.893056,
+        "sql_ms": 0.077428,
+        "redis_ms": 0.108698,
+        "k6_cpu_pct": 16.41,
+        "k6_mem_pct": 1.22,
+        "db_cpu_pct": 20.3,
+        "db_mem_pct": 49.82
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 9.0,
+        "threads": 10.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "postgresql",
+      "target": 90,
+      "repeat": 1,
+      "start": 1797964984,
+      "end": 1797965164,
+      "started": 16201,
+      "completed": 16201,
+      "http": 81005,
+      "orders": 16201,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 89.95442206777204,
+      "p50": 105,
+      "p95": 108,
+      "p99": 110,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797964920,
+        "end": 1797964980,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 196.59433,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 10.125,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.000883,
+        "hold_ms": 25.326157,
+        "sql_ms": 0.021166,
+        "redis_ms": 0.067184,
+        "k6_cpu_pct": 9.87,
+        "k6_mem_pct": 1.11,
+        "db_cpu_pct": 7.74,
+        "db_mem_pct": 8.06
+      },
+      "peak": {
+        "heap_mib": 344.59433,
+        "gc_pause_ms_per_s": 1.667222,
+        "app_cpu_pct": 28.75,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.010569,
+        "hold_ms": 25.381591,
+        "sql_ms": 0.022955,
+        "redis_ms": 0.07014,
+        "k6_cpu_pct": 14.82,
+        "k6_mem_pct": 1.33,
+        "db_cpu_pct": 18.56,
+        "db_mem_pct": 8.94
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 9.0,
+        "threads": 9.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "mysql",
+      "target": 95,
+      "repeat": 1,
+      "start": 1797965246,
+      "end": 1797965427,
+      "started": 17101,
+      "completed": 17101,
+      "http": 85505,
+      "orders": 17101,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 94.84883607703436,
+      "p50": 354,
+      "p95": 447,
+      "p99": 515,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797965182,
+        "end": 1797965242,
+        "completed": 600,
+        "p95": 129.04999999999998,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 214.976196,
+        "gc_pause_ms_per_s": 0.499917,
+        "app_cpu_pct": 11.5,
+        "active": 10.0,
+        "pending": 23.0,
+        "threads": 33.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 63.108609,
+        "hold_ms": 25.863316,
+        "sql_ms": 0.050763,
+        "redis_ms": 0.070087,
+        "k6_cpu_pct": 8.48,
+        "k6_mem_pct": 1.08,
+        "db_cpu_pct": 15.84,
+        "db_mem_pct": 48.55
+      },
+      "peak": {
+        "heap_mib": 358.887726,
+        "gc_pause_ms_per_s": 2.000333,
+        "app_cpu_pct": 45.5,
+        "active": 10.0,
+        "pending": 35.0,
+        "threads": 45.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 66.828563,
+        "hold_ms": 26.203307,
+        "sql_ms": 0.078026,
+        "redis_ms": 0.097261,
+        "k6_cpu_pct": 13.87,
+        "k6_mem_pct": 1.26,
+        "db_cpu_pct": 23.98,
+        "db_mem_pct": 49.79
+      },
+      "first_sample_9s": {
+        "pending": 13.0,
+        "active": 10.0,
+        "threads": 23.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "postgresql",
+      "target": 95,
+      "repeat": 1,
+      "start": 1797965505,
+      "end": 1797965685,
+      "started": 17100,
+      "completed": 17100,
+      "http": 85500,
+      "orders": 17100,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 94.9509392896084,
+      "p50": 105,
+      "p95": 111,
+      "p99": 119,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797965441,
+        "end": 1797965502,
+        "completed": 601,
+        "p95": 132,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 200.317139,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 11.5,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.098174,
+        "hold_ms": 25.430044,
+        "sql_ms": 0.022397,
+        "redis_ms": 0.066071,
+        "k6_cpu_pct": 10.45,
+        "k6_mem_pct": 1.07,
+        "db_cpu_pct": 8.61,
+        "db_mem_pct": 8.1
+      },
+      "peak": {
+        "heap_mib": 340.317139,
+        "gc_pause_ms_per_s": 1.833333,
+        "app_cpu_pct": 32.75,
+        "active": 10.0,
+        "pending": 2.0,
+        "threads": 12.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.533564,
+        "hold_ms": 25.495175,
+        "sql_ms": 0.025828,
+        "redis_ms": 0.079992,
+        "k6_cpu_pct": 14.97,
+        "k6_mem_pct": 1.35,
+        "db_cpu_pct": 19.5,
+        "db_mem_pct": 9.02
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 10.0,
+        "threads": 10.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "mysql",
+      "target": 100,
+      "repeat": 1,
+      "start": 1797965767,
+      "end": 1797965949,
+      "started": 17308,
+      "completed": 17308,
+      "http": 86540,
+      "orders": 17308,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 693,
+      "rate": 95.36924728157713,
+      "p50": 1974,
+      "p95": 2441.649999999999,
+      "p99": 2569,
+      "exit_code": 99,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "warmup": {
+        "start": 1797965703,
+        "end": 1797965763,
+        "completed": 601,
+        "p95": 129,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 221.976196,
+        "gc_pause_ms_per_s": 0.500167,
+        "app_cpu_pct": 11.0,
+        "active": 10.0,
+        "pending": 180.0,
+        "threads": 190.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 469.138798,
+        "hold_ms": 25.700698,
+        "sql_ms": 0.046908,
+        "redis_ms": 0.062762,
+        "k6_cpu_pct": 8.05,
+        "k6_mem_pct": 1.16,
+        "db_cpu_pct": 14.91,
+        "db_mem_pct": 48.69
+      },
+      "peak": {
+        "heap_mib": 378.102478,
+        "gc_pause_ms_per_s": 2.333722,
+        "app_cpu_pct": 41.75,
+        "active": 10.0,
+        "pending": 190.0,
+        "threads": 200.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 481.813974,
+        "hold_ms": 26.520234,
+        "sql_ms": 0.067876,
+        "redis_ms": 0.094715,
+        "k6_cpu_pct": 13.78,
+        "k6_mem_pct": 1.33,
+        "db_cpu_pct": 18.91,
+        "db_mem_pct": 50.02
+      },
+      "first_sample_9s": {
+        "pending": 72.0,
+        "active": 10.0,
+        "threads": 82.0
+      },
+      "vu_warning_seconds": 27
+    },
+    {
+      "db": "postgresql",
+      "target": 100,
+      "repeat": 1,
+      "start": 1797966027,
+      "end": 1797966209,
+      "started": 17313,
+      "completed": 17313,
+      "http": 86565,
+      "orders": 17313,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 688,
+      "rate": 95.35989468275433,
+      "p50": 1917,
+      "p95": 2736.1999999999975,
+      "p99": 3172.159999999999,
+      "exit_code": 99,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "warmup": {
+        "start": 1797965963,
+        "end": 1797966023,
+        "completed": 600,
+        "p95": 131,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 214.484253,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 16.5,
+        "active": 10.0,
+        "pending": 178.0,
+        "threads": 188.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 466.46156,
+        "hold_ms": 25.68821,
+        "sql_ms": 0.032281,
+        "redis_ms": 0.127524,
+        "k6_cpu_pct": 14.54,
+        "k6_mem_pct": 1.2,
+        "db_cpu_pct": 12.4,
+        "db_mem_pct": 8.12
+      },
+      "peak": {
+        "heap_mib": 353.984253,
+        "gc_pause_ms_per_s": 1.833945,
+        "app_cpu_pct": 36.75,
+        "active": 10.0,
+        "pending": 190.0,
+        "threads": 200.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 479.672688,
+        "hold_ms": 26.45794,
+        "sql_ms": 0.038084,
+        "redis_ms": 0.164286,
+        "k6_cpu_pct": 21.22,
+        "k6_mem_pct": 1.34,
+        "db_cpu_pct": 25.5,
+        "db_mem_pct": 9.1
+      },
+      "first_sample_9s": {
+        "pending": 43.0,
+        "active": 10.0,
+        "threads": 53.0
+      },
+      "vu_warning_seconds": 37
+    },
+    {
+      "db": "mysql",
+      "target": 90,
+      "repeat": 2,
+      "start": 1797966290,
+      "end": 1797966471,
+      "started": 16200,
+      "completed": 16200,
+      "http": 81000,
+      "orders": 16200,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 89.95419800850637,
+      "p50": 105,
+      "p95": 107,
+      "p99": 110,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797966226,
+        "end": 1797966287,
+        "completed": 601,
+        "p95": 129,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 204.476196,
+        "gc_pause_ms_per_s": 0.333389,
+        "app_cpu_pct": 7.25,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.001619,
+        "hold_ms": 25.447222,
+        "sql_ms": 0.034738,
+        "redis_ms": 0.043456,
+        "k6_cpu_pct": 6.18,
+        "k6_mem_pct": 1.09,
+        "db_cpu_pct": 12.03,
+        "db_mem_pct": 48.43
+      },
+      "peak": {
+        "heap_mib": 355.476196,
+        "gc_pause_ms_per_s": 1.833945,
+        "app_cpu_pct": 29.0,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.00771,
+        "hold_ms": 25.67037,
+        "sql_ms": 0.051232,
+        "redis_ms": 0.056651,
+        "k6_cpu_pct": 11.0,
+        "k6_mem_pct": 1.22,
+        "db_cpu_pct": 18.34,
+        "db_mem_pct": 49.8
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 9.0,
+        "threads": 9.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "postgresql",
+      "target": 90,
+      "repeat": 2,
+      "start": 1797966549,
+      "end": 1797966730,
+      "started": 16200,
+      "completed": 16200,
+      "http": 81000,
+      "orders": 16200,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 89.95470732560287,
+      "p50": 104,
+      "p95": 108,
+      "p99": 110,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797966485,
+        "end": 1797966546,
+        "completed": 601,
+        "p95": 129,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 204.976196,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 9.75,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.000817,
+        "hold_ms": 25.32037,
+        "sql_ms": 0.021032,
+        "redis_ms": 0.067668,
+        "k6_cpu_pct": 9.45,
+        "k6_mem_pct": 1.07,
+        "db_cpu_pct": 7.7,
+        "db_mem_pct": 8.03
+      },
+      "peak": {
+        "heap_mib": 344.476196,
+        "gc_pause_ms_per_s": 1.666667,
+        "app_cpu_pct": 29.75,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.004761,
+        "hold_ms": 25.542105,
+        "sql_ms": 0.022706,
+        "redis_ms": 0.071546,
+        "k6_cpu_pct": 14.1,
+        "k6_mem_pct": 1.26,
+        "db_cpu_pct": 17.66,
+        "db_mem_pct": 8.92
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 9.0,
+        "threads": 9.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "mysql",
+      "target": 95,
+      "repeat": 2,
+      "start": 1797966809,
+      "end": 1797966990,
+      "started": 17101,
+      "completed": 17101,
+      "http": 85505,
+      "orders": 17101,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 94.89675117990143,
+      "p50": 229,
+      "p95": 290,
+      "p99": 316,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797966745,
+        "end": 1797966805,
+        "completed": 600,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 211.976196,
+        "gc_pause_ms_per_s": 0.333389,
+        "app_cpu_pct": 11.0,
+        "active": 10.0,
+        "pending": 12.0,
+        "threads": 22.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 30.375047,
+        "hold_ms": 25.845139,
+        "sql_ms": 0.046887,
+        "redis_ms": 0.068792,
+        "k6_cpu_pct": 7.52,
+        "k6_mem_pct": 1.1,
+        "db_cpu_pct": 15.83,
+        "db_mem_pct": 48.44
+      },
+      "peak": {
+        "heap_mib": 359.035477,
+        "gc_pause_ms_per_s": 1.833333,
+        "app_cpu_pct": 37.0,
+        "active": 10.0,
+        "pending": 17.0,
+        "threads": 27.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 35.314196,
+        "hold_ms": 26.137655,
+        "sql_ms": 0.071731,
+        "redis_ms": 0.100562,
+        "k6_cpu_pct": 15.06,
+        "k6_mem_pct": 1.27,
+        "db_cpu_pct": 19.2,
+        "db_mem_pct": 49.87
+      },
+      "first_sample_9s": {
+        "pending": 15.0,
+        "active": 10.0,
+        "threads": 25.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "postgresql",
+      "target": 95,
+      "repeat": 2,
+      "start": 1797967068,
+      "end": 1797967248,
+      "started": 17101,
+      "completed": 17101,
+      "http": 85505,
+      "orders": 17101,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 94.89489883386524,
+      "p50": 106,
+      "p95": 252,
+      "p99": 293,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797967004,
+        "end": 1797967064,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 198.764854,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 11.75,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.083276,
+        "hold_ms": 25.422242,
+        "sql_ms": 0.021445,
+        "redis_ms": 0.0633,
+        "k6_cpu_pct": 10.39,
+        "k6_mem_pct": 1.16,
+        "db_cpu_pct": 8.45,
+        "db_mem_pct": 8.11
+      },
+      "peak": {
+        "heap_mib": 342.976196,
+        "gc_pause_ms_per_s": 2.833333,
+        "app_cpu_pct": 30.25,
+        "active": 10.0,
+        "pending": 15.0,
+        "threads": 25.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 29.492015,
+        "hold_ms": 25.954038,
+        "sql_ms": 0.035932,
+        "redis_ms": 0.167214,
+        "k6_cpu_pct": 19.77,
+        "k6_mem_pct": 1.35,
+        "db_cpu_pct": 26.39,
+        "db_mem_pct": 8.99
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 9.0,
+        "threads": 9.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "mysql",
+      "target": 100,
+      "repeat": 2,
+      "start": 1797967330,
+      "end": 1797967512,
+      "started": 17353,
+      "completed": 17353,
+      "http": 86765,
+      "orders": 17353,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 648,
+      "rate": 95.5962416901968,
+      "p50": 1974,
+      "p95": 2442,
+      "p99": 2570,
+      "exit_code": 99,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "warmup": {
+        "start": 1797967266,
+        "end": 1797967326,
+        "completed": 600,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 225.476196,
+        "gc_pause_ms_per_s": 0.500083,
+        "app_cpu_pct": 9.75,
+        "active": 10.0,
+        "pending": 180.0,
+        "threads": 190.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 469.135805,
+        "hold_ms": 25.665796,
+        "sql_ms": 0.041167,
+        "redis_ms": 0.057334,
+        "k6_cpu_pct": 7.17,
+        "k6_mem_pct": 1.16,
+        "db_cpu_pct": 14.02,
+        "db_mem_pct": 48.41
+      },
+      "peak": {
+        "heap_mib": 374.603378,
+        "gc_pause_ms_per_s": 2.000333,
+        "app_cpu_pct": 38.75,
+        "active": 10.0,
+        "pending": 190.0,
+        "threads": 200.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 480.356014,
+        "hold_ms": 26.208278,
+        "sql_ms": 0.059752,
+        "redis_ms": 0.076408,
+        "k6_cpu_pct": 11.42,
+        "k6_mem_pct": 1.3,
+        "db_cpu_pct": 18.38,
+        "db_mem_pct": 49.67
+      },
+      "first_sample_9s": {
+        "pending": 62.0,
+        "active": 10.0,
+        "threads": 73.0
+      },
+      "vu_warning_seconds": 28
+    },
+    {
+      "db": "postgresql",
+      "target": 100,
+      "repeat": 2,
+      "start": 1797967587,
+      "end": 1797967770,
+      "started": 17336,
+      "completed": 17336,
+      "http": 86680,
+      "orders": 17336,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 664,
+      "rate": 95.5158581698882,
+      "p50": 1918,
+      "p95": 2591,
+      "p99": 3037.6499999999996,
+      "exit_code": 99,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "warmup": {
+        "start": 1797967523,
+        "end": 1797967584,
+        "completed": 601,
+        "p95": 131,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 215.476196,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 16.407895,
+        "active": 10.0,
+        "pending": 177.0,
+        "threads": 186.5,
+        "lock_waiters": 0.0,
+        "acquire_ms": 462.964491,
+        "hold_ms": 25.666098,
+        "sql_ms": 0.031197,
+        "redis_ms": 0.124185,
+        "k6_cpu_pct": 14.135,
+        "k6_mem_pct": 1.17,
+        "db_cpu_pct": 12.3,
+        "db_mem_pct": 8.11
+      },
+      "peak": {
+        "heap_mib": 356.476189,
+        "gc_pause_ms_per_s": 1.833945,
+        "app_cpu_pct": 35.263158,
+        "active": 10.0,
+        "pending": 190.0,
+        "threads": 200.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 479.163784,
+        "hold_ms": 27.17558,
+        "sql_ms": 0.036435,
+        "redis_ms": 0.150423,
+        "k6_cpu_pct": 22.21,
+        "k6_mem_pct": 1.44,
+        "db_cpu_pct": 21.41,
+        "db_mem_pct": 9.07
+      },
+      "first_sample_9s": {
+        "pending": 34.0,
+        "active": 10.0,
+        "threads": 45.0
+      },
+      "vu_warning_seconds": 37
+    },
+    {
+      "db": "mysql",
+      "target": 90,
+      "repeat": 3,
+      "start": 1797967851,
+      "end": 1797968031,
+      "started": 16201,
+      "completed": 16201,
+      "http": 81005,
+      "orders": 16201,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 89.95328801015458,
+      "p50": 105,
+      "p95": 107,
+      "p99": 110,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797967787,
+        "end": 1797967847,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 210.958862,
+        "gc_pause_ms_per_s": 0.416694,
+        "app_cpu_pct": 7.25,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.00153,
+        "hold_ms": 25.44941,
+        "sql_ms": 0.034948,
+        "redis_ms": 0.043401,
+        "k6_cpu_pct": 6.09,
+        "k6_mem_pct": 1.07,
+        "db_cpu_pct": 12.08,
+        "db_mem_pct": 48.42
+      },
+      "peak": {
+        "heap_mib": 352.941528,
+        "gc_pause_ms_per_s": 1.833639,
+        "app_cpu_pct": 34.0,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.017994,
+        "hold_ms": 25.719907,
+        "sql_ms": 0.048559,
+        "redis_ms": 0.060023,
+        "k6_cpu_pct": 9.65,
+        "k6_mem_pct": 1.23,
+        "db_cpu_pct": 14.26,
+        "db_mem_pct": 49.55
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 10.0,
+        "threads": 10.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "postgresql",
+      "target": 90,
+      "repeat": 3,
+      "start": 1797968108,
+      "end": 1797968288,
+      "started": 16200,
+      "completed": 16200,
+      "http": 81000,
+      "orders": 16200,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 89.95294338747945,
+      "p50": 104,
+      "p95": 108,
+      "p99": 110,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797968044,
+        "end": 1797968104,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 206.276405,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 10.0,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.001061,
+        "hold_ms": 25.319518,
+        "sql_ms": 0.020689,
+        "redis_ms": 0.066172,
+        "k6_cpu_pct": 9.45,
+        "k6_mem_pct": 1.11,
+        "db_cpu_pct": 7.61,
+        "db_mem_pct": 8.02
+      },
+      "peak": {
+        "heap_mib": 345.276405,
+        "gc_pause_ms_per_s": 1.833333,
+        "app_cpu_pct": 29.25,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 11.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.005197,
+        "hold_ms": 25.374826,
+        "sql_ms": 0.021668,
+        "redis_ms": 0.068674,
+        "k6_cpu_pct": 15.02,
+        "k6_mem_pct": 1.24,
+        "db_cpu_pct": 17.51,
+        "db_mem_pct": 8.91
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 9.0,
+        "threads": 9.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "mysql",
+      "target": 95,
+      "repeat": 3,
+      "start": 1797968367,
+      "end": 1797968548,
+      "started": 17100,
+      "completed": 17100,
+      "http": 85500,
+      "orders": 17100,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 94.89759541168128,
+      "p50": 229,
+      "p95": 290,
+      "p99": 316,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797968303,
+        "end": 1797968364,
+        "completed": 600,
+        "p95": 129,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 207.502029,
+        "gc_pause_ms_per_s": 0.499917,
+        "app_cpu_pct": 10.75,
+        "active": 10.0,
+        "pending": 12.0,
+        "threads": 22.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 30.390089,
+        "hold_ms": 25.824253,
+        "sql_ms": 0.047011,
+        "redis_ms": 0.069673,
+        "k6_cpu_pct": 7.64,
+        "k6_mem_pct": 1.19,
+        "db_cpu_pct": 15.87,
+        "db_mem_pct": 48.55
+      },
+      "peak": {
+        "heap_mib": 355.476196,
+        "gc_pause_ms_per_s": 1.833639,
+        "app_cpu_pct": 32.25,
+        "active": 10.0,
+        "pending": 18.0,
+        "threads": 27.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 34.146872,
+        "hold_ms": 26.163774,
+        "sql_ms": 0.071349,
+        "redis_ms": 0.092094,
+        "k6_cpu_pct": 12.77,
+        "k6_mem_pct": 1.45,
+        "db_cpu_pct": 23.16,
+        "db_mem_pct": 49.81
+      },
+      "first_sample_9s": {
+        "pending": 16.0,
+        "active": 10.0,
+        "threads": 26.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "postgresql",
+      "target": 95,
+      "repeat": 3,
+      "start": 1797968626,
+      "end": 1797968807,
+      "started": 17101,
+      "completed": 17101,
+      "http": 85505,
+      "orders": 17101,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 0,
+      "rate": 94.90048305877514,
+      "p50": 106,
+      "p95": 244,
+      "p99": 290,
+      "exit_code": 0,
+      "failures": [],
+      "warmup": {
+        "start": 1797968562,
+        "end": 1797968623,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 196.976189,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 11.5,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.067032,
+        "hold_ms": 25.415351,
+        "sql_ms": 0.021347,
+        "redis_ms": 0.063171,
+        "k6_cpu_pct": 9.99,
+        "k6_mem_pct": 1.1,
+        "db_cpu_pct": 8.39,
+        "db_mem_pct": 8.08
+      },
+      "peak": {
+        "heap_mib": 339.976196,
+        "gc_pause_ms_per_s": 2.666667,
+        "app_cpu_pct": 32.5,
+        "active": 10.0,
+        "pending": 14.0,
+        "threads": 24.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 29.203768,
+        "hold_ms": 25.977001,
+        "sql_ms": 0.038503,
+        "redis_ms": 0.160023,
+        "k6_cpu_pct": 20.03,
+        "k6_mem_pct": 1.28,
+        "db_cpu_pct": 23.77,
+        "db_mem_pct": 8.98
+      },
+      "first_sample_9s": {
+        "pending": 0.0,
+        "active": 10.0,
+        "threads": 10.0
+      },
+      "vu_warning_seconds": null
+    },
+    {
+      "db": "mysql",
+      "target": 100,
+      "repeat": 3,
+      "start": 1797968886,
+      "end": 1797969068,
+      "started": 17338,
+      "completed": 17338,
+      "http": 86690,
+      "orders": 17338,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 663,
+      "rate": 95.50868198838954,
+      "p50": 1973,
+      "p95": 2452,
+      "p99": 2573,
+      "exit_code": 99,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "warmup": {
+        "start": 1797968822,
+        "end": 1797968883,
+        "completed": 600,
+        "p95": 128.04999999999998,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 218.158356,
+        "gc_pause_ms_per_s": 0.5,
+        "app_cpu_pct": 9.75,
+        "active": 10.0,
+        "pending": 179.0,
+        "threads": 189.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 471.589984,
+        "hold_ms": 25.660714,
+        "sql_ms": 0.04147,
+        "redis_ms": 0.059161,
+        "k6_cpu_pct": 7.19,
+        "k6_mem_pct": 1.175,
+        "db_cpu_pct": 13.96,
+        "db_mem_pct": 48.65
+      },
+      "peak": {
+        "heap_mib": 379.158356,
+        "gc_pause_ms_per_s": 1.666667,
+        "app_cpu_pct": 37.5,
+        "active": 10.0,
+        "pending": 190.0,
+        "threads": 200.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 478.66282,
+        "hold_ms": 26.327663,
+        "sql_ms": 0.060982,
+        "redis_ms": 0.085095,
+        "k6_cpu_pct": 15.4,
+        "k6_mem_pct": 1.33,
+        "db_cpu_pct": 23.01,
+        "db_mem_pct": 49.86
+      },
+      "first_sample_9s": {
+        "pending": 54.0,
+        "active": 10.0,
+        "threads": 64.0
+      },
+      "vu_warning_seconds": 29
+    },
+    {
+      "db": "postgresql",
+      "target": 100,
+      "repeat": 3,
+      "start": 1797969144,
+      "end": 1797969326,
+      "started": 17307,
+      "completed": 17307,
+      "http": 86535,
+      "orders": 17307,
+      "audit": true,
+      "check_failures": 0,
+      "error_rate": 0,
+      "timeouts": 0,
+      "drops": 693,
+      "rate": 95.33153763765513,
+      "p50": 1920,
+      "p95": 2605,
+      "p99": 3134.6999999999994,
+      "exit_code": 99,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "warmup": {
+        "start": 1797969080,
+        "end": 1797969141,
+        "completed": 601,
+        "p95": 130,
+        "failures": [],
+        "audit": true
+      },
+      "median": {
+        "heap_mib": 215.378082,
+        "gc_pause_ms_per_s": 0.0,
+        "app_cpu_pct": 17.0,
+        "active": 10.0,
+        "pending": 174.0,
+        "threads": 184.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 466.267818,
+        "hold_ms": 25.70385,
+        "sql_ms": 0.033267,
+        "redis_ms": 0.127726,
+        "k6_cpu_pct": 14.59,
+        "k6_mem_pct": 1.2,
+        "db_cpu_pct": 13.05,
+        "db_mem_pct": 8.14
+      },
+      "peak": {
+        "heap_mib": 352.378082,
+        "gc_pause_ms_per_s": 1.833333,
+        "app_cpu_pct": 35.5,
+        "active": 10.0,
+        "pending": 190.0,
+        "threads": 200.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 483.205595,
+        "hold_ms": 26.47433,
+        "sql_ms": 0.037581,
+        "redis_ms": 0.164223,
+        "k6_cpu_pct": 23.41,
+        "k6_mem_pct": 1.34,
+        "db_cpu_pct": 22.08,
+        "db_mem_pct": 9.05
+      },
+      "first_sample_9s": {
+        "pending": 36.0,
+        "active": 10.0,
+        "threads": 46.0
+      },
+      "vu_warning_seconds": 39
+    }
+  ],
+  "precheck": {
+    "criteria": "60s warmup 10/s at 200vus, 20s test 90/s. Compare completed purchase_duration p95 in 20-40s vs 40-60s (k6 CSV by completion second, from first purchase_started), relative difference <=10%, app CPU median change <=10pp, no pending in final 20s, no drops or errors, smoke passes. Diagnostic CSV only during check warmup.",
+    "windows": {
+      "mysql-90-1": {
+        "windows": [
+          {
+            "start": 0,
+            "end": 20,
+            "count": 192,
+            "p50": 121.0,
+            "p95": 277.85,
+            "cpu_pct": 13.875,
+            "pending": 0.0
+          },
+          {
+            "start": 20,
+            "end": 40,
+            "count": 200,
+            "p50": 120.5,
+            "p95": 127.0,
+            "cpu_pct": 11.625,
+            "pending": 0.0
+          },
+          {
+            "start": 40,
+            "end": 60,
+            "count": 200,
+            "p50": 119.5,
+            "p95": 126.0,
+            "cpu_pct": 10.875,
+            "pending": 0.0
+          }
+        ],
+        "p95_change_pct": 0.787,
+        "cpu_change_pp": 0.75,
+        "stable": true,
+        "completed": 600,
+        "out_of_window": 8
+      },
+      "postgresql-90-1": {
+        "windows": [
+          {
+            "start": 0,
+            "end": 20,
+            "count": 196,
+            "p50": 123.0,
+            "p95": 415.5,
+            "cpu_pct": 15.5,
+            "pending": 0.0
+          },
+          {
+            "start": 20,
+            "end": 40,
+            "count": 200,
+            "p50": 121.0,
+            "p95": 126.05,
+            "cpu_pct": 12.0,
+            "pending": 0.0
+          },
+          {
+            "start": 40,
+            "end": 60,
+            "count": 200,
+            "p50": 119.0,
+            "p95": 123.0,
+            "cpu_pct": 11.75,
+            "pending": 0.0
+          }
+        ],
+        "p95_change_pct": 2.42,
+        "cpu_change_pp": 0.25,
+        "stable": true,
+        "completed": 601,
+        "out_of_window": 5
+      }
+    },
+    "p95_after_warmup": {
+      "mysql": 111,
+      "postgresql": 107
+    }
+  },
+  "idle_check": {
+    "mysql": {
+      "snapshots": [
+        {
+          "label": "ready",
+          "ts": 1797969351,
+          "metrics": {
+            "jvm_classes_loaded_classes": 22332.0,
+            "jvm_compilation_time_ms_total": 4516.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 0.0,
+            "sum(lettuce_seconds_count)": null
+          },
+          "redis_calls": {},
+          "redis_keys": 0,
+          "pages": [
+            [
+              "orders",
+              "idempotency_key",
+              1
+            ],
+            [
+              "orders",
+              "PRIMARY",
+              1
+            ],
+            [
+              "order_lines",
+              "order_id",
+              1
+            ],
+            [
+              "order_lines",
+              "PRIMARY",
+              1
+            ],
+            [
+              "payments",
+              "idx_payments_order_id",
+              1
+            ],
+            [
+              "payments",
+              "method",
+              1
+            ],
+            [
+              "payments",
+              "PRIMARY",
+              1
+            ]
+          ],
+          "total_pages": 7
+        },
+        {
+          "label": "idle60",
+          "ts": 1797969411,
+          "metrics": {
+            "jvm_classes_loaded_classes": 22334.0,
+            "jvm_compilation_time_ms_total": 4850.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 0.0,
+            "sum(lettuce_seconds_count)": null
+          },
+          "redis_calls": {},
+          "redis_keys": 0,
+          "pages": [
+            [
+              "orders",
+              "idempotency_key",
+              1
+            ],
+            [
+              "orders",
+              "PRIMARY",
+              1
+            ],
+            [
+              "order_lines",
+              "order_id",
+              1
+            ],
+            [
+              "order_lines",
+              "PRIMARY",
+              1
+            ],
+            [
+              "payments",
+              "idx_payments_order_id",
+              1
+            ],
+            [
+              "payments",
+              "method",
+              1
+            ],
+            [
+              "payments",
+              "PRIMARY",
+              1
+            ]
+          ],
+          "total_pages": 7
+        },
+        {
+          "label": "active60",
+          "ts": 1797969475,
+          "metrics": {
+            "jvm_classes_loaded_classes": 25510.0,
+            "jvm_compilation_time_ms_total": 12375.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 2404.0,
+            "sum(lettuce_seconds_count)": 3009.0
+          },
+          "redis_calls": {
+            "set": 601,
+            "get": 1202,
+            "del": 601,
+            "pttl": 601
+          },
+          "redis_keys": 0,
+          "pages": [
+            [
+              "orders",
+              "idempotency_key",
+              5
+            ],
+            [
+              "orders",
+              "PRIMARY",
+              9
+            ],
+            [
+              "order_lines",
+              "order_id",
+              5
+            ],
+            [
+              "order_lines",
+              "PRIMARY",
+              10
+            ],
+            [
+              "payments",
+              "idx_payments_order_id",
+              3
+            ],
+            [
+              "payments",
+              "method",
+              5
+            ],
+            [
+              "payments",
+              "PRIMARY",
+              10
+            ]
+          ],
+          "total_pages": 47
+        },
+        {
+          "label": "pause20",
+          "ts": 1797969496,
+          "metrics": {
+            "jvm_classes_loaded_classes": 25510.0,
+            "jvm_compilation_time_ms_total": 12455.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 2404.0,
+            "sum(lettuce_seconds_count)": 3009.0
+          },
+          "redis_calls": {
+            "set": 601,
+            "get": 1202,
+            "del": 601,
+            "pttl": 601
+          },
+          "redis_keys": 0,
+          "pages": [
+            [
+              "orders",
+              "idempotency_key",
+              5
+            ],
+            [
+              "orders",
+              "PRIMARY",
+              9
+            ],
+            [
+              "order_lines",
+              "order_id",
+              5
+            ],
+            [
+              "order_lines",
+              "PRIMARY",
+              10
+            ],
+            [
+              "payments",
+              "idx_payments_order_id",
+              3
+            ],
+            [
+              "payments",
+              "method",
+              5
+            ],
+            [
+              "payments",
+              "PRIMARY",
+              10
+            ]
+          ],
+          "total_pages": 47
+        }
+      ],
+      "windows": {
+        "windows": [
+          {
+            "start": 0,
+            "end": 20,
+            "count": 192,
+            "p50": 123.0,
+            "p95": 382.7,
+            "cpu_pct": 14.0,
+            "pending": 0.0
+          },
+          {
+            "start": 20,
+            "end": 40,
+            "count": 200,
+            "p50": 122.0,
+            "p95": 128.0,
+            "cpu_pct": 11.625,
+            "pending": 0.0
+          },
+          {
+            "start": 40,
+            "end": 60,
+            "count": 200,
+            "p50": 121.0,
+            "p95": 126.0,
+            "cpu_pct": 9.875,
+            "pending": 0.0
+          }
+        ],
+        "p95_change_pct": 1.562,
+        "cpu_change_pp": 1.75,
+        "stable": true,
+        "completed": 601,
+        "out_of_window": 9
+      },
+      "resume": {
+        "start": 1797969496,
+        "end": 1797969516,
+        "completed": 200,
+        "p95": 129,
+        "p99": 132.01,
+        "audit": true,
+        "failures": []
+      }
+    },
+    "postgresql": {
+      "snapshots": [
+        {
+          "label": "ready",
+          "ts": 1797969531,
+          "metrics": {
+            "jvm_classes_loaded_classes": 21442.0,
+            "jvm_compilation_time_ms_total": 4379.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 0.0,
+            "sum(lettuce_seconds_count)": null
+          },
+          "redis_calls": {},
+          "redis_keys": 0,
+          "pages": [],
+          "total_pages": 0
+        },
+        {
+          "label": "idle60",
+          "ts": 1797969591,
+          "metrics": {
+            "jvm_classes_loaded_classes": 21502.0,
+            "jvm_compilation_time_ms_total": 4746.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 0.0,
+            "sum(lettuce_seconds_count)": null
+          },
+          "redis_calls": {},
+          "redis_keys": 0,
+          "pages": [],
+          "total_pages": 0
+        },
+        {
+          "label": "active60",
+          "ts": 1797969655,
+          "metrics": {
+            "jvm_classes_loaded_classes": 24632.0,
+            "jvm_compilation_time_ms_total": 12037.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 2404.0,
+            "sum(lettuce_seconds_count)": 3009.0
+          },
+          "redis_calls": {
+            "del": 601,
+            "get": 1202,
+            "pttl": 601,
+            "set": 601
+          },
+          "redis_keys": 0,
+          "pages": [
+            [
+              "order_lines",
+              "order_lines",
+              25
+            ],
+            [
+              "order_lines",
+              "order_lines_order_id_product_id_key",
+              11
+            ],
+            [
+              "order_lines",
+              "order_lines_pkey",
+              7
+            ],
+            [
+              "orders",
+              "orders",
+              21
+            ],
+            [
+              "orders",
+              "orders_idempotency_key_key",
+              7
+            ],
+            [
+              "orders",
+              "orders_pkey",
+              5
+            ],
+            [
+              "payments",
+              "idx_payments_order_id",
+              5
+            ],
+            [
+              "payments",
+              "payments",
+              21
+            ],
+            [
+              "payments",
+              "payments_method_provider_transaction_id_key",
+              11
+            ],
+            [
+              "payments",
+              "payments_pkey",
+              5
+            ]
+          ],
+          "total_pages": 118
+        },
+        {
+          "label": "pause20",
+          "ts": 1797969676,
+          "metrics": {
+            "jvm_classes_loaded_classes": 24632.0,
+            "jvm_compilation_time_ms_total": 12108.0,
+            "hikaricp_connections": 10.0,
+            "hikaricp_connections_acquire_seconds_count": 2404.0,
+            "sum(lettuce_seconds_count)": 3009.0
+          },
+          "redis_calls": {
+            "del": 601,
+            "get": 1202,
+            "pttl": 601,
+            "set": 601
+          },
+          "redis_keys": 0,
+          "pages": [
+            [
+              "order_lines",
+              "order_lines",
+              25
+            ],
+            [
+              "order_lines",
+              "order_lines_order_id_product_id_key",
+              11
+            ],
+            [
+              "order_lines",
+              "order_lines_pkey",
+              7
+            ],
+            [
+              "orders",
+              "orders",
+              21
+            ],
+            [
+              "orders",
+              "orders_idempotency_key_key",
+              7
+            ],
+            [
+              "orders",
+              "orders_pkey",
+              5
+            ],
+            [
+              "payments",
+              "idx_payments_order_id",
+              5
+            ],
+            [
+              "payments",
+              "payments",
+              21
+            ],
+            [
+              "payments",
+              "payments_method_provider_transaction_id_key",
+              11
+            ],
+            [
+              "payments",
+              "payments_pkey",
+              5
+            ]
+          ],
+          "total_pages": 118
+        }
+      ],
+      "windows": {
+        "windows": [
+          {
+            "start": 0,
+            "end": 20,
+            "count": 190,
+            "p50": 123.0,
+            "p95": 237.0,
+            "cpu_pct": 15.875,
+            "pending": 0.0
+          },
+          {
+            "start": 20,
+            "end": 40,
+            "count": 200,
+            "p50": 120.0,
+            "p95": 128.05,
+            "cpu_pct": 11.75,
+            "pending": 0.0
+          },
+          {
+            "start": 40,
+            "end": 60,
+            "count": 200,
+            "p50": 120.5,
+            "p95": 127.0,
+            "cpu_pct": 11.625,
+            "pending": 0.0
+          }
+        ],
+        "p95_change_pct": 0.82,
+        "cpu_change_pp": 0.125,
+        "stable": true,
+        "completed": 601,
+        "out_of_window": 11
+      },
+      "resume": {
+        "start": 1797969676,
+        "end": 1797969696,
+        "completed": 200,
+        "p95": 129,
+        "p99": 135.01,
+        "audit": true,
+        "failures": []
+      }
+    }
+  }
+}
