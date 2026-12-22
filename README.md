@@ -75,6 +75,15 @@ python3 performance/lab.py mysql --down
 
 PostgreSQL은 두 명령의 `mysql`을 `postgresql`로 바꾼다. 두 환경이 3000·9090 포트를 함께 사용하므로 하나씩 실행한다. 실행별 결과는 `performance/results/`에 저장된다.
 
+### 단일 앱 병목 예비 측정
+
+```bash
+python3 -B performance/pilot.py mysql
+python3 -B performance/pilot.py postgresql
+```
+
+각 명령은 임시 스택에서 30초 워밍업 후 20초씩 구매 부하를 바꾼다. DB별로 하나씩 실행한다. 측정 후 임시 스택은 자동 정리하며 결과는 `performance/results/`에 남긴다. [실행 방법과 판정 기준](docs/specs/baseline.md)을 참고한다.
+
 ## 문서 구조
 
 문서의 역할·갱신 시점·새 기능의 문서화 순서는 [문서 가이드](docs/README.md)를 확인합니다.

@@ -1,0 +1,582 @@
+{
+  "mysql": [
+    {
+      "target": 10,
+      "seconds": 20,
+      "start": 1797961952,
+      "end": 1797961972,
+      "exit_code": 0,
+      "started": 201,
+      "completed": 201,
+      "rate": 9.993322968219308,
+      "drops": 0,
+      "p50": 121,
+      "p95": 126,
+      "p99": 129,
+      "http": 1005,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 10.625,
+        "active": 1.0,
+        "pending": 0.0,
+        "threads": 1.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.04619767291666662,
+        "hold_ms": 27.204166666666666,
+        "sql_ms": 0.13382431416666668,
+        "redis_ms": 0.2091291233333334,
+        "k6_cpu_pct": 3.02
+      },
+      "peak": {
+        "app_cpu_pct": 11.75,
+        "active": 1.0,
+        "pending": 0.0,
+        "threads": 1.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.05077950000000007,
+        "hold_ms": 27.287500000000033,
+        "sql_ms": 0.14285478333333324,
+        "redis_ms": 0.2131294633333332,
+        "k6_cpu_pct": 6.09
+      }
+    },
+    {
+      "target": 50,
+      "seconds": 20,
+      "start": 1797961976,
+      "end": 1797961996,
+      "exit_code": 0,
+      "started": 1000,
+      "completed": 1000,
+      "rate": 49.77616128167547,
+      "drops": 0,
+      "p50": 108,
+      "p95": 111,
+      "p99": 115.00999999999999,
+      "http": 5000,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 19.75,
+        "active": 5.0,
+        "pending": 0.0,
+        "threads": 5.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.0014517533333333285,
+        "hold_ms": 25.84708333333333,
+        "sql_ms": 0.06323884149999998,
+        "redis_ms": 0.07110139566666668,
+        "k6_cpu_pct": 5.47
+      },
+      "peak": {
+        "app_cpu_pct": 27.0,
+        "active": 5.0,
+        "pending": 0.0,
+        "threads": 5.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.0015015974999999884,
+        "hold_ms": 25.958333333333336,
+        "sql_ms": 0.06611833866666669,
+        "redis_ms": 0.07354275599999999,
+        "k6_cpu_pct": 7.41
+      }
+    },
+    {
+      "target": 100,
+      "seconds": 20,
+      "start": 1797961999,
+      "end": 1797962020,
+      "exit_code": 99,
+      "started": 1940,
+      "completed": 1940,
+      "rate": 94.43735829020872,
+      "drops": 60,
+      "p50": 681,
+      "p95": 894,
+      "p99": 1022.2199999999999,
+      "http": 9700,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "median": {
+        "app_cpu_pct": 19.25,
+        "active": 10.0,
+        "pending": 62.0,
+        "threads": 72.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 163.01270284869562,
+        "hold_ms": 25.832967996492773,
+        "sql_ms": 0.06301370019207266,
+        "redis_ms": 0.07950009831460673,
+        "k6_cpu_pct": 9.370000000000001
+      },
+      "peak": {
+        "app_cpu_pct": 34.5,
+        "active": 10.0,
+        "pending": 68.0,
+        "threads": 79.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 167.58874201819796,
+        "hold_ms": 26.124278739458497,
+        "sql_ms": 0.06506812668652526,
+        "redis_ms": 0.08472333818827713,
+        "k6_cpu_pct": 11.8
+      },
+      "seconds_since_start": {
+        "0": {
+          "busy": 0.0,
+          "pending": 0.0
+        },
+        "2": {
+          "busy": 0.0,
+          "pending": 0.0
+        },
+        "4": {
+          "busy": 10.0,
+          "pending": 9.0,
+          "vus": 23.0,
+          "p95_ms": 309.95
+        },
+        "6": {
+          "busy": 10.0,
+          "pending": 26.0,
+          "vus": 43.0,
+          "p95_ms": 383.0
+        },
+        "8": {
+          "busy": 10.0,
+          "pending": 39.0,
+          "vus": 49.0,
+          "p95_ms": 505.0
+        },
+        "10": {
+          "busy": 10.0,
+          "pending": 56.0,
+          "vus": 65.0,
+          "p95_ms": 710.8
+        },
+        "12": {
+          "busy": 10.0,
+          "pending": 59.0,
+          "vus": 74.0,
+          "p95_ms": 799.05,
+          "dropped": 10.0
+        },
+        "14": {
+          "busy": 10.0,
+          "pending": 64.0,
+          "vus": 69.0,
+          "p95_ms": 825.6,
+          "dropped": 22.0
+        },
+        "16": {
+          "busy": 10.0,
+          "pending": 68.0,
+          "vus": 75.0,
+          "p95_ms": 870.2,
+          "dropped": 32.0
+        },
+        "18": {
+          "busy": 10.0,
+          "pending": 62.0,
+          "vus": 73.0,
+          "p95_ms": 884.15,
+          "dropped": 42.0
+        },
+        "20": {
+          "busy": 10.0,
+          "pending": 68.0,
+          "vus": 67.0,
+          "p95_ms": 896.0,
+          "dropped": 60.0
+        }
+      }
+    },
+    {
+      "target": 80,
+      "seconds": 20,
+      "start": 1797962024,
+      "end": 1797962044,
+      "exit_code": 0,
+      "started": 1601,
+      "completed": 1601,
+      "rate": 79.64088281387329,
+      "drops": 0,
+      "p50": 106,
+      "p95": 109,
+      "p99": 113,
+      "http": 8005,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 9.75,
+        "active": 8.0,
+        "pending": 0.0,
+        "threads": 8.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.00048776979163870726,
+        "hold_ms": 25.6015625,
+        "sql_ms": 0.047578344365164345,
+        "redis_ms": 0.05350149354166668,
+        "k6_cpu_pct": 6.89
+      },
+      "peak": {
+        "app_cpu_pct": 11.25,
+        "active": 8.0,
+        "pending": 0.0,
+        "threads": 8.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.000610771354144409,
+        "hold_ms": 25.632812500000018,
+        "sql_ms": 0.05158588125000002,
+        "redis_ms": 0.05775893416666668,
+        "k6_cpu_pct": 9.53
+      }
+    },
+    {
+      "target": 90,
+      "seconds": 20,
+      "start": 1797962048,
+      "end": 1797962068,
+      "exit_code": 0,
+      "started": 1801,
+      "completed": 1801,
+      "rate": 89.56890187588189,
+      "drops": 0,
+      "p50": 105,
+      "p95": 108,
+      "p99": 111,
+      "http": 9005,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 9.375,
+        "active": 9.5,
+        "pending": 0.0,
+        "threads": 9.5,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.002591045617625221,
+        "hold_ms": 25.552339700683056,
+        "sql_ms": 0.0432486293437077,
+        "redis_ms": 0.049596081666666667,
+        "k6_cpu_pct": 7.43
+      },
+      "peak": {
+        "app_cpu_pct": 10.5,
+        "active": 10.0,
+        "pending": 0.0,
+        "threads": 10.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.002717082407415277,
+        "hold_ms": 25.610083256244227,
+        "sql_ms": 0.04617758037037037,
+        "redis_ms": 0.052102191851851776,
+        "k6_cpu_pct": 10.0
+      }
+    }
+  ],
+  "postgresql": [
+    {
+      "target": 10,
+      "seconds": 20,
+      "start": 1797962118,
+      "end": 1797962138,
+      "exit_code": 0,
+      "started": 200,
+      "completed": 200,
+      "rate": 9.98598714506461,
+      "drops": 0,
+      "p50": 121,
+      "p95": 127.05,
+      "p99": 131,
+      "http": 1000,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 11.75,
+        "active": 1.0,
+        "pending": 0.0,
+        "threads": 1.5,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.04071890208333327,
+        "hold_ms": 26.78333333333333,
+        "sql_ms": 0.05223524471383016,
+        "redis_ms": 0.2872588016666666,
+        "k6_cpu_pct": 3.5300000000000002
+      },
+      "peak": {
+        "app_cpu_pct": 15.25,
+        "active": 1.0,
+        "pending": 0.0,
+        "threads": 2.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.04303902500000003,
+        "hold_ms": 26.870833333333355,
+        "sql_ms": 0.05394975666666667,
+        "redis_ms": 0.3006522433333333,
+        "k6_cpu_pct": 8.68
+      }
+    },
+    {
+      "target": 50,
+      "seconds": 20,
+      "start": 1797962141,
+      "end": 1797962162,
+      "exit_code": 0,
+      "started": 1000,
+      "completed": 1000,
+      "rate": 49.748473595506,
+      "drops": 0,
+      "p50": 107,
+      "p95": 110,
+      "p99": 114,
+      "http": 5000,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 20.5,
+        "active": 5.0,
+        "pending": 0.0,
+        "threads": 6.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.001457584026622315,
+        "hold_ms": 25.417985012489595,
+        "sql_ms": 0.02170072400000006,
+        "redis_ms": 0.08043360466666667,
+        "k6_cpu_pct": 5.85
+      },
+      "peak": {
+        "app_cpu_pct": 31.75,
+        "active": 5.0,
+        "pending": 0.0,
+        "threads": 6.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.00259516319733556,
+        "hold_ms": 25.441666666666666,
+        "sql_ms": 0.02251619933333341,
+        "redis_ms": 0.08439871171770973,
+        "k6_cpu_pct": 7.98
+      }
+    },
+    {
+      "target": 100,
+      "seconds": 20,
+      "start": 1797962165,
+      "end": 1797962186,
+      "exit_code": 99,
+      "started": 1974,
+      "completed": 1974,
+      "rate": 95.99165072674774,
+      "drops": 26,
+      "p50": 510.5,
+      "p95": 913.3499999999999,
+      "p99": 1069.62,
+      "http": 9870,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [
+        "p95",
+        "arrival",
+        "throughput"
+      ],
+      "median": {
+        "app_cpu_pct": 20.75,
+        "active": 10.0,
+        "pending": 57.0,
+        "threads": 68.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 109.40197864918315,
+        "hold_ms": 25.410667823070245,
+        "sql_ms": 0.024319336767989037,
+        "redis_ms": 0.09961912394461334,
+        "k6_cpu_pct": 10.81
+      },
+      "peak": {
+        "app_cpu_pct": 27.250000000000004,
+        "active": 10.0,
+        "pending": 68.0,
+        "threads": 78.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 158.6629041655716,
+        "hold_ms": 25.63353765323994,
+        "sql_ms": 0.025074415697674286,
+        "redis_ms": 0.10621513356521738,
+        "k6_cpu_pct": 12.78
+      },
+      "seconds_since_start": {
+        "0": {
+          "busy": 0.0,
+          "pending": 0.0
+        },
+        "2": {
+          "busy": 10.0,
+          "pending": 3.0,
+          "vus": 15.0,
+          "p95_ms": 146.8
+        },
+        "4": {
+          "busy": 10.0,
+          "pending": 13.0,
+          "vus": 23.0,
+          "p95_ms": 232.2
+        },
+        "6": {
+          "busy": 10.0,
+          "pending": 20.0,
+          "vus": 31.0,
+          "p95_ms": 314.6
+        },
+        "8": {
+          "busy": 10.0,
+          "pending": 31.0,
+          "vus": 46.0,
+          "p95_ms": 400.7
+        },
+        "10": {
+          "busy": 10.0,
+          "pending": 45.0,
+          "vus": 45.0,
+          "p95_ms": 486.3
+        },
+        "12": {
+          "busy": 10.0,
+          "pending": 49.0,
+          "vus": 47.0,
+          "p95_ms": 586.0
+        },
+        "14": {
+          "busy": 10.0,
+          "pending": 59.0,
+          "vus": 70.0,
+          "p95_ms": 705.4
+        },
+        "16": {
+          "busy": 10.0,
+          "pending": 61.0,
+          "vus": 76.0,
+          "p95_ms": 808.2,
+          "dropped": 4.0
+        },
+        "18": {
+          "busy": 10.0,
+          "pending": 57.0,
+          "vus": 70.0,
+          "p95_ms": 885.0,
+          "dropped": 16.0
+        },
+        "20": {
+          "busy": 10.0,
+          "pending": 68.0,
+          "vus": 68.0,
+          "p95_ms": 906.5,
+          "dropped": 26.0
+        }
+      }
+    },
+    {
+      "target": 80,
+      "seconds": 20,
+      "start": 1797962190,
+      "end": 1797962210,
+      "exit_code": 0,
+      "started": 1600,
+      "completed": 1600,
+      "rate": 79.59813540114153,
+      "drops": 0,
+      "p50": 105,
+      "p95": 109,
+      "p99": 111,
+      "http": 8000,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 11.0,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 8.5,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.0006194713542129193,
+        "hold_ms": 25.355192082683306,
+        "sql_ms": 0.020684750312499625,
+        "redis_ms": 0.07035780548220971,
+        "k6_cpu_pct": 9.16
+      },
+      "peak": {
+        "app_cpu_pct": 11.75,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.0008486791667057976,
+        "hold_ms": 25.381250000000012,
+        "sql_ms": 0.021989038750000005,
+        "redis_ms": 0.07318194289287201,
+        "k6_cpu_pct": 10.24
+      }
+    },
+    {
+      "target": 90,
+      "seconds": 20,
+      "start": 1797962213,
+      "end": 1797962234,
+      "exit_code": 0,
+      "started": 1800,
+      "completed": 1800,
+      "rate": 89.55993645131811,
+      "drops": 0,
+      "p50": 105,
+      "p95": 108,
+      "p99": 111,
+      "http": 9000,
+      "error_rate": 0,
+      "timeouts": 0,
+      "audit": true,
+      "failures": [],
+      "median": {
+        "app_cpu_pct": 10.25,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.003722636111126155,
+        "hold_ms": 25.331944444444442,
+        "sql_ms": 0.020105554259259573,
+        "redis_ms": 0.06658659555555557,
+        "k6_cpu_pct": 10.23
+      },
+      "peak": {
+        "app_cpu_pct": 13.5,
+        "active": 9.0,
+        "pending": 0.0,
+        "threads": 9.0,
+        "lock_waiters": 0.0,
+        "acquire_ms": 0.012358457407367915,
+        "hold_ms": 25.365277777777774,
+        "sql_ms": 0.020397472592592735,
+        "redis_ms": 0.06932703222222221,
+        "k6_cpu_pct": 11.45
+      }
+    }
+  ]
+}
