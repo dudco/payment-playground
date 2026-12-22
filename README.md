@@ -11,7 +11,9 @@
 - [주문](docs/specs/order-api.md) `POST /orders`, `GET /orders/{orderId}`로 장바구니를 주문으로 저장하고 현재 상태를 조회한다.
 - [결제](docs/specs/payment-api.md) `POST /payments`, `GET /payments/{paymentId}`로 온라인 카드 전액 결제를 시도하고 승인·거절 기록을 조회한다.
 
-주문과 결제에는 같은 `X-Customer-ID`와 장바구니에서 받은 `Idempotency-Key`가 필요하다. 결제 본문에는 주문 응답의 `orderId`, `totalAmount`에 해당하는 `amount`, `method` 값 `ONLINE_CARD`, 가상 `paymentToken` 값 `fake_approve` 또는 `fake_decline`을 보낸다. 실제 카드 정보는 사용하지 않는다.
+`POST /orders`와 `POST /payments`에는 같은 `X-Customer-ID`와 장바구니에서 받은 `Idempotency-Key`를 보낸다. 주문·결제 조회에는 `X-Customer-ID`만 필요하다.
+
+결제 본문에는 주문 응답의 `orderId`, `totalAmount`에 해당하는 `amount`, `method` 값 `ONLINE_CARD`, 가상 `paymentToken` 값 `fake_approve` 또는 `fake_decline`을 각각 한 번씩 보낸다. 같은 이름의 필드가 두 번 나오면 400으로 거절한다. 실제 카드 정보는 사용하지 않는다.
 
 거절과 승인 모두 새 시도라면 201이다. `status`가 `APPROVED`일 때만 주문이 `PAID`가 된다. 승인 후 같은 주문·키·금액으로 다시 요청하면 기존 승인을 200으로 돌려준다. 동시 요청은 아직 중복 승인될 수 있다.
 

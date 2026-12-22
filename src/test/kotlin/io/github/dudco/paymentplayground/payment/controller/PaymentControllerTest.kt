@@ -20,6 +20,8 @@ import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
@@ -37,6 +39,7 @@ import java.util.UUID
 import kotlin.test.assertFalse
 
 @WebMvcTest(controllers = [PaymentController::class])
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Import(CustomerWebConfig::class, HeaderCurrentCustomerResolver::class)
 @ExtendWith(OutputCaptureExtension::class)
 class PaymentControllerTest(@Autowired private val mockMvc: MockMvc) {
@@ -78,6 +81,22 @@ class PaymentControllerTest(@Autowired private val mockMvc: MockMvc) {
 				 "amount":15000,"providerTransactionId":null,"approvedAt":null,
 				 "failureCode":"CARD_DECLINED","failureMessage":"카드 승인이 거절되었습니다.","createdAt":"$now"}
 			""", JsonCompareMode.STRICT))
+		assertSafe(output.all)
+	}
+
+	@Test
+	fun `결제 필드가 중복되면 마지막 값이 유효해도 400이다`(output: CapturedOutput) {
+		`when`(paymentService.create("customer", "key", command)).thenReturn(CreatePaymentResult(approved, true))
+		for (field in listOf(
+			""""amount":14999""", """"paymentToken":"bad-marker"""",
+			""""method":"invalid"""", """"orderId":"${UUID.randomUUID()}"""",
+		)) {
+			val raw = "{$field," + body().drop(1)
+			val response = pay(raw).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDATION_ERROR")).andReturn().response
+			assertSafe(response.contentAsString)
+		}
+		verifyNoInteractions(paymentService)
 		assertSafe(output.all)
 	}
 
