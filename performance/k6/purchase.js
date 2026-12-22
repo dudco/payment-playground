@@ -10,6 +10,7 @@ const completed = new Counter('purchase_completed');
 const timeouts = new Counter('request_timeouts');
 const duration = new Trend('purchase_duration', true);
 const rate = Number(__ENV.RATE);
+const vus = Number(__ENV.FIXED_VUS);
 const cart = JSON.stringify({ lines: [
   { productId: 'americano', quantity: 2 },
   { productId: 'cake', quantity: 1 },
@@ -19,7 +20,7 @@ export const options = {
   scenarios: {
     purchase: {
       executor: 'constant-arrival-rate', rate, timeUnit: '1s',
-      duration: __ENV.DURATION, preAllocatedVUs: 10, maxVUs: 50,
+      duration: __ENV.DURATION, preAllocatedVUs: vus || 10, maxVUs: vus || 50,
     },
   },
   // 실제 URL과 오류 원문에는 매번 다른 ID가 포함될 수 있다.

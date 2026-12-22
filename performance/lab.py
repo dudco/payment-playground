@@ -92,6 +92,12 @@ def audit(compose, db, run_id, start, count):
     print(f"구매 {count}건, DB {len(rows)}건, Fake PG {len(events)}건 일치")
 
 
+def k6_command(compose, directory, run_id, rate, seconds, *options):
+    return [*compose, "run", "--rm", "-T", "--no-deps", "-v", f"{directory}:/results",
+            "-e", "K6_SUMMARY_EXPORT=/results/summary.json", "-e", f"RUN_ID={run_id}",
+            "-e", f"RATE={rate}", "-e", f"DURATION={seconds}s", *options, "k6"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("db", choices=["mysql", "postgresql"])
@@ -119,9 +125,7 @@ def main():
     directory.mkdir(parents=True)
     start = int(time.time())
     print(f"{args.db} · {args.rate}건/초 · {args.seconds}초 · {directory}", flush=True)
-    load = subprocess.run([*compose, "run", "--rm", "-T", "--no-deps", "-v", f"{directory}:/results",
-                           "-e", "K6_SUMMARY_EXPORT=/results/summary.json", "-e", f"RUN_ID={run_id}",
-                           "-e", f"RATE={args.rate}", "-e", f"DURATION={args.seconds}s", "k6"])
+    load = subprocess.run(k6_command(compose, directory, run_id, args.rate, args.seconds))
     time.sleep(3)  # 마지막 요청을 포함하는 앱·DB 스크레이프를 기다린다.
     end = int(time.time())
     url = GRAFANA + board["meta"]["url"] + f"?from={start * 1000}&to={end * 1000}"

@@ -1,0 +1,6 @@
+# 별도 프로젝트에서 한 번만 실행한다. 기존 개발·측정 볼륨과 포트를 공유하지 않는다.
+services:
+  prometheus:
+    ports: !reset []
+  grafana:
+    ports: !override ["127.0.0.1::3000"]
