@@ -16,8 +16,8 @@
 [Redis]  Cart (cart:{customerId}, JSON, TTL)
             ┆ idempotencyKey로 논리 연결 (FK 없음)
 
-[RDB]    Order 1 --- N OrderLine        ← 주문 스펙 작성 시 확정
-         Order 1 --- N Payment          ← 결제 스펙 작성 시 확정
+[RDB]    Order 1 --- N OrderLine        ← 구현됨
+         Order 1 --- N Payment          ← 온라인 카드 전액 결제 초안
 
 Future: Product 1 --- N Item
 ```
@@ -62,9 +62,9 @@ Cart 생명주기:
 1. 상품이 있는 첫 `POST /cart`에서 키가 생기고 멱등키가 발급된다.
 2. 이후 `POST /cart`마다 `lines`·`updatedAt`이 교체되고 TTL이 다시 설정된다. 멱등키와 `createdAt`은 유지된다.
 3. 빈 목록 저장이나 TTL 만료로 키가 사라지면 멱등키도 사라진다.
-4. 주문 생성 후의 처리는 주문 스펙에서 정한다([ADR-0007](adr/0007-checkout-idempotency-key.md)).
+4. 주문 커밋 후 장바구니를 삭제한다. 체크아웃 키는 주문에 남는다([ADR-0007](adr/0007-checkout-idempotency-key.md)).
 
-> 4·5장의 주문 모델은 [주문 API 명세](specs/order-api.md#3-저장-모델) 기준으로 확정되었다. 7장 이후의 결제 모델은 이전 설계에서 남긴 초안이다. 주문·결제 스펙을 작성할 때 장바구니 변경([ADR-0006](adr/0006-cart-per-customer.md))에 맞춰 다시 확정한다. `orders.idempotency_key`는 장바구니에서 발급한 체크아웃 멱등키를 그대로 쓴다([ADR-0007](adr/0007-checkout-idempotency-key.md)). 장바구니 삭제 시점과 결제의 멱등키 사용 방식은 각 스펙에서 확정한다.
+> 4·5장은 [주문 API](specs/order-api.md#3-저장-모델) 기준이다. 현재 주문은 `CREATED`로 생성된다. `PAID` 전이와 7장의 `payments`는 [결제 API 초안](specs/payment-api.md)에 대한 제안이다. 8·9장은 이후 수단별 확장에 참고한다.
 
 ## 4. Order (`orders`)
 
@@ -126,24 +126,32 @@ Cart 생명주기:
 
 ## 7. Payment (`payments`)
 
-| 필드 | 설명 | 제약 |
+> 온라인 카드 전액 결제 초안. 아직 마이그레이션과 엔티티는 없다. 구현 시 두 DB에 같은 버전의 Flyway 파일을 추가한다. 현재 다음 버전은 `V3__create_payments.sql`이다.
+
+결제 한 행은 PG의 결과가 확정된 한 번의 시도다. 주문 한 건에 거절 여러 건과 승인 최대 한 건을 허용한다. 체크아웃 키와 고객은 `orders`를 통해 확인한다. 결제에 키를 복사하지 않는다. 여러 시도를 기록할 수 있도록 `order_id`에 단독 UNIQUE를 걸지 않는다.
+
+| 열 | 저장 값 | 제약 |
 | --- | --- | --- |
-| `id` | 결제 식별자(UUID) | PK |
-| `orderId` | 대상 주문 식별자 | FK, 필수 |
-| `method` | `ONLINE_CARD`, `OFFLINE_CARD`, `POINT` | 필수 |
-| `status` | `APPROVED`, `FAILED` | 필수 |
-| `amount` | 승인 요청/승인 금액 | 주문 총액과 일치 |
-| `providerTransactionId` | 외부 결제/VAN 거래 고유번호 | `APPROVED`면 필수, 결제수단별 유일 |
-| `approvalNumber` | 승인번호 | 카드 승인에 사용, nullable |
-| `approvedAt` | 승인 시각 | `APPROVED`면 필수 |
-| `failureCode` | Gateway 거절 코드 | `FAILED`면 필수 |
-| `failureMessage` | 비민감 거절 설명 | `FAILED`면 사용 |
-| `metadata` | 비민감 부가 정보 JSON | nullable |
-| `createdAt` | 생성 시각 | 필수 |
+| `id` | 결제 ID, UUID | PK |
+| `order_id` | 주문 ID, UUID | NOT NULL, FK → `orders.id`, 조회 인덱스 |
+| `method` | `ONLINE_CARD` | NOT NULL, 허용값 CHECK |
+| `status` | `APPROVED`, `FAILED` | NOT NULL, 허용값 CHECK |
+| `amount` | 승인 요청 금액, KRW 정수 | NOT NULL, 0 이상, 주문 총액과 일치 |
+| `provider_transaction_id` | PG 승인 거래 ID, 문자열 | 승인 시 필수, 수단별 유일 |
+| `approved_at` | PG 승인 시각 | 승인 시 필수 |
+| `failure_code` | 표준화한 거절 코드 | 거절 시 필수 |
+| `failure_message` | 허용한 고정 거절 문구 | 거절 시 필수 |
+| `created_at` | 시도 결과 저장 시각 | NOT NULL |
 
-Payment는 Gateway 결과가 나온 뒤 한 번 저장되며 이후 상태가 바뀌지 않는다. 그래서 `updatedAt`을 두지 않는다. Gateway 호출 전 요청 검증에서 거절된 요청은 Payment를 만들지 않는다.
+- UUID·금액·시각은 5장과 같은 타입을 쓴다. 시각은 UTC 마이크로초까지 저장한다. MySQL 문자열 길이는 수단·상태 20자, 거래 ID·거절 코드 64자, 거절 문구 255자다. PostgreSQL은 `text`를 쓴다.
+- DB가 `CHECK`로 결과 조합을 검증한다. `APPROVED`는 거래 ID·승인 시각이 있고 거절 두 필드가 모두 NULL이다. `FAILED`는 거절 두 필드가 있고 승인 두 필드가 모두 NULL이다. 필수 문자열은 공백을 허용하지 않는다.
+- MySQL의 수단·상태·거래 ID는 대소문자를 구분한다. `UNIQUE (method, provider_transaction_id)`는 같은 거래 ID의 중복 저장을 막는다. 거절 시 거래 ID는 NULL이므로 여러 거절을 남길 수 있다.
+- 서비스는 기존 승인 반환이나 PG 호출에 앞서 요청의 `amount`와 주문의 `totalAmount`를 대조한다. 다르면 결제 행을 만들지 않는다. 일치하면 주문 총액을 승인 및 저장 금액으로 사용한다. 승인 저장과 주문의 `CREATED → PAID` 변경은 같은 트랜잭션에 참여한다. PG의 명시적 거절은 주문의 상태·시각을 바꾸지 않는다.
+- 결과 행은 수정하지 않는다. 검증 실패나 PG 결과 불명은 `FAILED`로 저장하지 않는다. 이번 단계에서는 `updated_at`, 카드 승인번호, `metadata`, PG 토큰을 저장하지 않는다.
 
-## 8. 결제수단별 데이터 매핑
+## 8. 결제수단별 데이터 매핑 (확장 후보)
+
+아래 항목은 향후 각 수단을 연동할 때 검토한다. 이번 마이그레이션의 대상은 7장의 열로 한정한다.
 
 ### 8.1 온라인 카드
 
@@ -183,7 +191,7 @@ Payment는 Gateway 결과가 나온 뒤 한 번 저장되며 이후 상태가 �
 | 차감 금액·승인 시각 | `amount`, `approvedAt` | 저장 |
 | 채널(`ONLINE`/`OFFLINE`) | `metadata.channel` | 저장 가능 |
 
-## 9. metadata 정책
+## 9. metadata 정책 (확장 후보)
 
 `metadata`는 JSON 문자열로 저장하며, 검색·정합성의 핵심이 아닌 비민감 부가 정보만 담는다.
 
@@ -202,8 +210,10 @@ Payment는 Gateway 결과가 나온 뒤 한 번 저장되며 이후 상태가 �
 
 ## 10. 인덱스와 무결성
 
+아래 결제 관련 제약은 7장의 초안에 속한다.
+
 - unique 제약: `orders.idempotency_key`, `(payments.method, payments.provider_transaction_id)`.
 - 조회 인덱스: `order_lines.order_id`, `payments.order_id`.
 - FK: `order_lines.order_id → orders.id`(DB가 강제). 주문과 라인은 한 트랜잭션에서 함께 저장한다.
 - 금액과 수량은 애플리케이션 검증과 DB 제약(`CHECK`)을 함께 적용한다. 제약은 Flyway 마이그레이션 SQL에 정의한다.
-- "주문당 `APPROVED` 결제는 최대 하나"는 이 단계에서 애플리케이션 검사로만 보장한다. 동시 요청에서는 깨질 수 있다([PRD 10. 알려진 한계](prd.md#8-알려진-한계)).
+- "주문당 `APPROVED` 결제는 최대 하나"는 이 단계에서 애플리케이션 검사로만 보장한다. 동시 요청에서는 깨질 수 있다([PRD 8. 알려진 한계](prd.md#8-알려진-한계)).

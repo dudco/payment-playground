@@ -2,6 +2,8 @@
 
 이 디렉터리는 현재 동작하는 기준과 향후 기능 확장 과정을 함께 관리한다. 문서는 코드보다 앞서 합의된 계약을 남기되, 구현되지 않은 기능을 현재 계약처럼 상세화하지 않는다.
 
+장기 실험 순서와 현재 위치는 [학습 로드맵](roadmap.md)을 참고한다.
+
 ## 문서 구조
 
 ### `prd.md`
@@ -67,6 +69,8 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [상품 조회 API 명세](specs/product-api.md)
 - [장바구니 API 명세](specs/cart-api.md)
 - [주문 API 명세](specs/order-api.md)
+- [결제 API 명세](specs/payment-api.md) (초안)
+- [온라인 카드 Fake PG 설계](specs/fake-pg.md) (초안)
 - [E2E 테스트 명세](specs/e2e-test.md) (초안)
 
 ### `plans/`
