@@ -230,4 +230,21 @@ class OrderServiceTest {
 			assertEquals("ORDER_NOT_FOUND", e.code)
 		}
 	}
+
+	@Test
+	fun `결제한 주문은 조회와 재호출 모두 기존 주문의 PAID 상태를 반환한다`() {
+		carts.saveDefaultCart()
+		val original = service.place("customer-001", "key-1").order
+		service.markPaid(UUID.fromString(original.orderId), ORDER_TEST_NOW.plusSeconds(1))
+
+		val expected = original.copy(status = OrderStatus.PAID)
+		assertEquals(expected, service.get("customer-001", original.orderId))
+		assertEquals(PlaceOrderResult(expected, false), service.place("customer-001", "key-1"))
+	}
+
+	@Test
+	fun `없는 주문은 결제 완료 처리할 수 없다`() {
+		val error = assertFailsWith<NotFoundException> { service.markPaid(UUID.randomUUID(), ORDER_TEST_NOW) }
+		assertEquals("ORDER_NOT_FOUND", error.code)
+	}
 }

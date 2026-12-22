@@ -18,8 +18,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-/** 주문 상태. `PAID`는 결제 스펙에서 추가한다. */
-enum class OrderStatus { CREATED }
+enum class OrderStatus { CREATED, PAID }
 
 /** 주문에 담긴 상품 한 줄. 주문 시점의 상품명과 단가를 스냅샷으로 보관한다. */
 @Entity
@@ -127,5 +126,11 @@ class Order(
 		require(customerId.isNotBlank()) { "customerId는 비어 있을 수 없습니다." }
 		require(lines.isNotEmpty()) { "주문 라인은 비어 있을 수 없습니다." }
 		require(lines.map { it.productId }.toSet().size == lines.size) { "같은 상품을 두 번 담을 수 없습니다." }
+	}
+
+	fun markPaid(at: Instant) {
+		check(status == OrderStatus.CREATED) { "이미 결제된 주문입니다." }
+		status = OrderStatus.PAID
+		updatedAt = at.truncatedTo(ChronoUnit.MICROS)
 	}
 }

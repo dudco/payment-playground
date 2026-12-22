@@ -58,4 +58,17 @@ class OrderTest {
 		assertEquals(Instant.parse("2026-10-14T03:10:00.123456Z"), order.createdAt)
 		assertEquals(order.createdAt, order.updatedAt)
 	}
+
+	@Test
+	fun `결제 완료는 최초 승인 시각만 마이크로초로 기록한다`() {
+		val order = Order("key", "customer", listOf(OrderLine("cake", "케이크", 6000, 1)), now)
+		val at = Instant.parse("2026-12-22T03:10:01.123456789Z")
+
+		order.markPaid(at)
+
+		assertEquals(OrderStatus.PAID, order.status)
+		assertEquals(Instant.parse("2026-12-22T03:10:01.123456Z"), order.updatedAt)
+		assertFailsWith<IllegalStateException> { order.markPaid(at.plusSeconds(1)) }
+		assertEquals(Instant.parse("2026-12-22T03:10:01.123456Z"), order.updatedAt)
+	}
 }

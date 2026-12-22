@@ -91,6 +91,12 @@ class OrderService(
 		return PlaceOrderResult(result, true)
 	}
 
+	@Transactional
+	fun markPaid(orderId: UUID, at: Instant) {
+		val order = orderRepository.findById(orderId).orElseThrow { orderNotFound() }
+		order.markPaid(at)
+	}
+
 	@Transactional(readOnly = true)
 	fun get(customerId: String, orderId: String): OrderResult {
 		// UUID가 아닌 ID는 있을 수 없는 주문이므로 없는 주문과 같이 다룬다.

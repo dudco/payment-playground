@@ -1,6 +1,6 @@
 # 온라인 카드 전액 결제 API Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 본인 주문 한 건을 온라인 카드로 전액 결제하고, 승인·거절 이력 조회와 승인 후 순차 재호출을 MySQL과 PostgreSQL에서 검증한다.
 
@@ -55,9 +55,9 @@ D=src/main/resources/db/migration
 | 6 | POST 계약과 E5·E9의 결제 요청 검증 | 5 |
 | 7 | GET 계약, E5 완성, E6·E7과 회귀 검증 | 6 |
 
-- [ ] 기존 변경이 없는지 `git status -sb`로 확인하고 구현 브랜치 `feat/payment-api`에서 시작한다.
-- [ ] `./gradlew clean test`로 현재 단위 테스트 72건의 통과를 확인한다. Docker가 실행 중이면 `./gradlew e2eTest`로 두 DB의 기존 테스트 각 10건도 확인한다.
-- [ ] 각 작업은 실패 확인 → 최소 구현 → 통과 확인 → 중복 정리 후 같은 명령 재실행 → 커밋 순서로 진행한다. 아래 Kotlin 조각은 해당 테스트의 핵심 단언이다.
+- [x] 기존 변경이 없는지 `git status -sb`로 확인하고 구현 브랜치 `feat/payment-api`에서 시작한다.
+- [x] `./gradlew clean test`로 현재 단위 테스트 72건의 통과를 확인한다. Docker가 실행 중이면 `./gradlew e2eTest`로 두 DB의 기존 테스트 각 10건도 확인한다.
+- [x] 각 작업은 실패 확인 → 최소 구현 → 통과 확인 → 중복 정리 후 같은 명령 재실행 → 커밋 순서로 진행한다. 아래 Kotlin 조각은 해당 테스트의 핵심 단언이다.
 
 ### Task 1. 주문 결제 완료 처리
 
@@ -67,7 +67,7 @@ D=src/main/resources/db/migration
 
 **Interfaces** — 기존 `OrderRepository.findById(UUID)`를 사용한다. `Order.markPaid(at: Instant): Unit`과 `OrderService.markPaid(orderId: UUID, at: Instant): Unit`을 추가한다.
 
-- [ ] **RED** — `결제 완료는 최초 승인 시각만 기록한다`에서 생성 직후 주문과 아래 시각을 사용한다.
+- [x] **RED** — `결제 완료는 최초 승인 시각만 기록한다`에서 생성 직후 주문과 아래 시각을 사용한다.
 
 ```kotlin
 val at = Instant.parse("2026-12-22T03:10:01.123456789Z")
@@ -78,11 +78,11 @@ assertFailsWith<IllegalStateException> { order.markPaid(at.plusSeconds(1)) }
 assertEquals(at.truncatedTo(ChronoUnit.MICROS), order.updatedAt)
 ```
 
-- [ ] **RED** — `OrderServiceTest`에서 `saveDefaultCart()` → `place("customer-001", "key-1")` → `markPaid` 후 `get`과 `place` 재호출이 기존 ID·총액·라인·생성 시각 및 `PAID`를 반환하는지 검사한다. 없는 ID는 `ORDER_NOT_FOUND`다.
-- [ ] `./gradlew test --tests '*OrderTest' --tests '*OrderServiceTest'`에서 `PAID`와 `markPaid`가 없어 실패하는지 확인한다.
-- [ ] **GREEN** — enum에 `PAID`를 추가한다. 도메인에서 `check(status == OrderStatus.CREATED)` 후 상태와 `updatedAt`만 바꾼다. 서비스는 `@Transactional` 기본 전파로 기존 트랜잭션에 참여해 주문을 찾아 도메인을 호출한다. 새 트랜잭션을 열어 먼저 커밋하지 않는다.
-- [ ] 같은 테스트를 다시 실행해 주문 생성·재호출 회귀가 없는지 확인한다.
-- [ ] `git add "$M/order/domain/Order.kt" "$M/order/service/OrderService.kt" "$T/order/domain/OrderTest.kt" "$T/order/service/OrderServiceTest.kt" && git commit -m "feat: 주문 결제 완료 상태 전이 추가"`
+- [x] **RED** — `OrderServiceTest`에서 `saveDefaultCart()` → `place("customer-001", "key-1")` → `markPaid` 후 `get`과 `place` 재호출이 기존 ID·총액·라인·생성 시각 및 `PAID`를 반환하는지 검사한다. 없는 ID는 `ORDER_NOT_FOUND`다.
+- [x] `./gradlew test --tests '*OrderTest' --tests '*OrderServiceTest'`에서 `PAID`와 `markPaid`가 없어 실패하는지 확인한다.
+- [x] **GREEN** — enum에 `PAID`를 추가한다. 도메인에서 `check(status == OrderStatus.CREATED)` 후 상태와 `updatedAt`만 바꾼다. 서비스는 `@Transactional` 기본 전파로 기존 트랜잭션에 참여해 주문을 찾아 도메인을 호출한다. 새 트랜잭션을 열어 먼저 커밋하지 않는다.
+- [x] 같은 테스트를 다시 실행해 주문 생성·재호출 회귀가 없는지 확인한다.
+- [x] `git add "$M/order/domain/Order.kt" "$M/order/service/OrderService.kt" "$T/order/domain/OrderTest.kt" "$T/order/service/OrderServiceTest.kt" && git commit -m "feat: 주문 결제 완료 상태 전이 추가"`
 
 ### Task 2. 결제 테이블과 E8 제약 검증
 
