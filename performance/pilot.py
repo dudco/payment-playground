@@ -50,6 +50,7 @@ QUERIES = {
     "heap_mib": 'sum(jvm_memory_used_bytes{area="heap"}) / 1024 / 1024',
     "gc_pause_ms_per_s": '1000 * sum(rate(jvm_gc_pause_seconds_sum[8s]))',
     "app_cpu_pct": "100 * process_cpu_usage",
+    "pool_size": "hikaricp_connections_max",
     "active": "hikaricp_connections_active",
     "pending": "hikaricp_connections_pending",
     "threads": 'tomcat_threads_busy_threads{name="http-nio-8080"}',
@@ -127,8 +128,8 @@ COMPOSE_FILES = ["-f", "compose.yaml", "-f", "compose.performance.yaml", "-f", "
 
 
 @contextmanager
-def stack(project, db):
-    os.environ.update(PERF_DB=db, FAKE_PG_DELAY=PG_DELAY, CART_TTL="30m")
+def stack(project, db, pool_size=10):
+    os.environ.update(PERF_DB=db, FAKE_PG_DELAY=PG_DELAY, CART_TTL="30m", BASELINE_POOL_SIZE=str(pool_size))
     compose = ["docker", "compose", "-p", project, *COMPOSE_FILES, "--profile", db]
     try:
         subprocess.run([*compose, "up", "-d", "--build", "app-" + db, "prometheus",
@@ -136,6 +137,10 @@ def stack(project, db):
         address = subprocess.check_output([*compose, "port", "grafana", "3000"], text=True).strip()
         lab.GRAFANA = "http://" + address
         lab.ready()
+        series = lab.grafana(lab.PROM + "query", query=QUERIES["pool_size"])["data"]["result"]
+        actual = [float(s["value"][1]) for s in series]
+        if actual != [pool_size]:
+            raise RuntimeError(f"HikariCP 최대 커넥션 수 불일치 — 계획 {pool_size}, 관측 {actual}")
         yield compose
     finally:
         subprocess.run([*compose, "down", "-v"], check=True)

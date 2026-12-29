@@ -17,6 +17,7 @@ def plan(argv=None):
     parser.add_argument("--smoke", action="store_true", help="DB별 20초 워밍업과 20초 점검 1회")
     parser.add_argument("--db", choices=["mysql", "postgresql"], help="한 DB만 실행")
     parser.add_argument("--rates", nargs="+", type=int, help="초당 구매 수 (기본 90 95 100)")
+    parser.add_argument("--pool-size", type=int, choices=[10, 20], default=10, help="HikariCP 최대 커넥션 수 (기본 10)")
     parser.add_argument("--vus", type=int, default=200, help="고정 가상 사용자 수 (기본 200)")
     parser.add_argument("--warmup", type=int, help="워밍업 시간(초), 정식 측정은 최소 60초")
     args = parser.parse_args(argv)
@@ -30,7 +31,8 @@ def plan(argv=None):
     repeats = 1 if args.smoke else 3
     cases = [dict(db=db, target=rate, repeat=i)
              for i in range(1, repeats + 1) for rate in rates for db in dbs]
-    return dict(dry_run=args.dry_run, smoke=args.smoke, vus=args.vus, warmup=args.warmup or minimum,
+    return dict(dry_run=args.dry_run, smoke=args.smoke, pool_size=args.pool_size, vus=args.vus,
+                warmup=args.warmup or minimum,
                 seconds=20 if args.smoke else 180, cases=cases)
 
 
@@ -47,7 +49,7 @@ def run_case(root, config, case):
     path = root / f"{db}-{target}-{case['repeat']}"
     path.mkdir()
     print(f"{path.name} · {project}", flush=True)
-    with pilot.stack(project, db) as compose:
+    with pilot.stack(project, db, config["pool_size"]) as compose:
         warmup = pilot.stage(compose, db, path / "warmup", 10, config["warmup"], config["vus"])
         # 초기 요청의 지연은 측정값에서 제외하되 워밍업 부하와 거래는 검증한다.
         if warmup["exit_code"] or set(warmup["failures"]) - {"p95"}:
@@ -71,23 +73,28 @@ def summarize(config, rows):
         groups.append(group)
         if complete and not config["smoke"] and passes == len(runs) == 3:
             baseline[db] = target
-    return dict(complete=complete, smoke=config["smoke"], baseline=baseline, groups=groups, runs=rows)
+    return dict(complete=complete, smoke=config["smoke"], pool_size=config["pool_size"],
+                baseline=baseline, groups=groups, runs=rows)
 
 
-def environment():
+def environment(pool_size):
     def output(*command):
         return subprocess.check_output(command, text=True, stderr=subprocess.STDOUT).strip()
 
     # 전체 Compose 설정에는 DB 접속 정보도 포함되므로 비교할 값만 남긴다.
     services = json.loads(subprocess.check_output(
         ["docker", "compose", *pilot.COMPOSE_FILES, "--profile", "*", "config", "--format", "json"],
-        env=dict(os.environ, PERF_DB="mysql", FAKE_PG_DELAY=pilot.PG_DELAY), text=True,
+        env=dict(os.environ, PERF_DB="mysql", FAKE_PG_DELAY=pilot.PG_DELAY, BASELINE_POOL_SIZE=str(pool_size)),
+        text=True,
     ))["services"]
     resources = {name: {k: spec[k] for k in ("image", "cpus", "mem_limit") if k in spec}
                  for name, spec in services.items()}
     app = services["app-mysql"]["environment"]
+    pool_key = "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE"
+    if any(int(services[name]["environment"][pool_key]) != pool_size for name in ("app-mysql", "app-postgresql")):
+        raise RuntimeError("실행 계획과 Compose의 최대 커넥션 수가 다름")
     return dict(services=resources, pg_delay=app["PAYMENT_PLAYGROUND_FAKE_PG_DELAY"],
-                pool_size=app["SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE"],
+                pool_size=pool_size,
                 commit=output("git", "rev-parse", "HEAD"), dirty=bool(output("git", "status", "--porcelain")),
                 host=platform.platform(), python=platform.python_version(), java=output("java", "-version"),
                 compose=output("docker", "compose", "version"),
@@ -111,7 +118,7 @@ def main():
     root = lab.ROOT / "performance" / "results" / f"{mode}-{uuid.uuid4().hex[:12]}"
     root.mkdir(parents=True)
     print(root, flush=True)
-    save(root / "plan.json", dict(config, environment=environment()))
+    save(root / "plan.json", dict(config, environment=environment(config["pool_size"])))
     rows = []
     save(root / "report.json", summarize(config, rows))
     subprocess.run(["./gradlew", "bootJar"], check=True)

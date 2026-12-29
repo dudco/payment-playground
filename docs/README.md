@@ -93,6 +93,7 @@ Architecture Decision Record의 모음이다. 되돌리기 어렵거나 여러 �
 - [구매 흐름 측정 환경 구현 계획](plans/2026-12-22-02-performance-lab-implementation.md) (완료)
 - [단일 앱 예비 측정 실행 계획](plans/2026-12-23-01-baseline-implementation.md) (예비 측정 완료)
 - [S07 정식 기준선 자동화 구현 계획](plans/2026-12-23-02-formal-baseline-implementation.md) (도구 구현 완료)
+- [S07 커넥션 풀 크기 비교 구현 계획](plans/2026-12-29-01-hikari-pool-comparison-implementation.md)
 
 ### `experiments/`
 

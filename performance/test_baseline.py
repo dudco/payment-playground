@@ -1,6 +1,7 @@
 import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,15 +15,39 @@ class FormalBaselineTest(unittest.TestCase):
     def test_default_plan(self):
         plan = baseline.plan([])
         self.assertEqual((plan["warmup"], plan["seconds"], plan["vus"]), (60, 180, 200))
+        self.assertEqual(plan["pool_size"], 10)
         self.assertCountEqual(plan["cases"], [
             dict(db=db, target=rate, repeat=i)
             for db in ("mysql", "postgresql") for rate in (90, 95, 100) for i in (1, 2, 3)
         ])
 
     def test_invalid_options(self):
-        for argv in (["--rates", "90", "90"], ["--warmup", "59"], ["--vus", "0"], ["--rates", "-1"]):
+        for argv in (["--rates", "90", "90"], ["--warmup", "59"], ["--vus", "0"], ["--rates", "-1"],
+                     ["--pool-size", "0"], ["--pool-size", "15"]):
             with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 baseline.plan(argv)
+
+    def test_comparison_changes_only_pool_size(self):
+        args = ["--smoke", "--rates", "95", "100", "--warmup", "60"]
+        config = baseline.plan([*args, "--pool-size", "20"])
+        self.assertEqual(config, dict(baseline.plan(args), pool_size=20))
+        self.assertEqual(baseline.summarize(config, [])["pool_size"], 20)
+
+    @patch("pilot.lab.grafana")
+    @patch("pilot.lab.ready")
+    @patch("pilot.subprocess.check_output", return_value="127.0.0.1:3000")
+    @patch("pilot.subprocess.run")
+    @patch.dict("os.environ", BASELINE_POOL_SIZE="10")
+    @patch("pilot.lab.GRAFANA", "http://localhost")
+    def test_stack_verifies_runtime_pool_and_cleans_up(self, run, port, ready, grafana):
+        for actual in ("20", "10", None):
+            series = [] if actual is None else [{"value": [1, actual]}]
+            grafana.return_value = {"data": {"result": series}}
+            expected = contextlib.nullcontext() if actual == "20" else self.assertRaises(RuntimeError)
+            with self.subTest(actual=actual), expected, pilot.stack("check", "mysql", 20):
+                self.assertEqual(actual, "20")
+                self.assertEqual(os.environ["BASELINE_POOL_SIZE"], "20")
+            self.assertEqual(run.call_args.args[0][-2:], ["down", "-v"])
 
     @patch("baseline.subprocess.run")
     @patch("baseline.environment", return_value={})
@@ -68,12 +93,13 @@ class FormalBaselineTest(unittest.TestCase):
     @patch("pilot.stage")
     @patch("pilot.stack")
     def test_independent_stacks_and_warmups(self, stack, stage):
-        plan = baseline.plan(["--smoke"])
+        plan = baseline.plan(["--smoke", "--pool-size", "20"])
         stack.side_effect = lambda *args: contextlib.nullcontext(["compose"])
         stage.return_value = dict(failures=[], exit_code=0, drops=0)
         with tempfile.TemporaryDirectory() as path:
             for case in plan["cases"]:
                 baseline.run_case(Path(path), plan, case)
+        self.assertEqual([call.args[1:] for call in stack.call_args_list], [("mysql", 20), ("postgresql", 20)])
         self.assertEqual(len({call.args[0] for call in stack.call_args_list}), 2)
         self.assertEqual([call.args[3:] for call in stage.call_args_list],
                          [(10, 20, 200), (90, 20, 200)] * 2)
